@@ -22,6 +22,12 @@ vi.mock("@/lib/articles", () => ({
   ],
 }));
 
+// sitemap 也吃產品詳細頁（product-detail-pages）。不 mock 的話 @/lib/products 會在
+// 模組載入時建 Supabase client，測試環境沒有 URL，整個檔案直接掛掉
+vi.mock("@/lib/products", () => ({
+  getProducts: async () => [{ id: 3, slug: "alishan-jin-xuan" }],
+}));
+
 const APP_DIR = join(dirname(new URL(import.meta.url).pathname).replace(/^\/([A-Za-z]:)/, "$1"), "..", "..", "app");
 
 /** 這個路徑在 App Router 底下有沒有 page.tsx */
@@ -37,7 +43,7 @@ describe("sitemap 的每個靜態路徑都要有對應頁面", () => {
 
     // 只驗中文版（無 /en 前綴）的靜態頁：/en 是 proxy rewrite 過去的同一批路由，
     // 動態頁（體驗、文章）的 slug 來自 CMS，不對應檔案系統上的固定目錄
-    const dynamicPrefixes = ["/experiences/", "/tea-guide/"];
+    const dynamicPrefixes = ["/experiences/", "/tea-guide/", "/products/"];
     const staticPaths = entries
       .map(e => e.url.replace("https://taiwantea.store", ""))
       .filter(p => !p.startsWith("/en"))
@@ -46,6 +52,17 @@ describe("sitemap 的每個靜態路徑都要有對應頁面", () => {
     const missing = staticPaths.filter(p => !hasPage(p.replace(/^\//, "")));
 
     expect(missing, `sitemap 收錄了沒有頁面的路徑：${missing.join(", ")}`).toEqual([]);
+  });
+
+  it("產品詳細頁的動態路由存在（sitemap 的 /products/{slug} 才不會是 404）", () => {
+    expect(hasPage("products/[slug]")).toBe(true);
+  });
+
+  it("sitemap 收錄上架商品的中英詳細頁", async () => {
+    const { default: sitemap } = await import("@/app/sitemap");
+    const urls = (await sitemap()).map(e => e.url);
+    expect(urls).toContain("https://taiwantea.store/products/alishan-jin-xuan");
+    expect(urls).toContain("https://taiwantea.store/en/products/alishan-jin-xuan");
   });
 
   it("文章詳細頁的麵包屑指向 /tea-guide，所以那個列表頁必須存在", () => {

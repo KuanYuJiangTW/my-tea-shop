@@ -1,12 +1,17 @@
 # 霧抉茶 Wu Jue Tea
 
-> 台灣嘉義阿里山茶區的家庭茶園品牌，位於梅山鄉太興村（梅山鄉為大阿里山茶區種植面積最大的產地，約 1,090 公頃）。一家三口 40 年自產自銷阿里山高山茶：高山烏龍、金萱、蜜香紅茶、紅烏龍、四季春；並提供阿里山茶園體驗線上預約（茶席、焙茶、採茶、製茶、茶酒、黃頭鷺生態導覽）。網站提供繁體中文與英文（/en 前綴）版本，支援線上購茶與體驗預約。
+> 台灣嘉義阿里山茶區的家庭茶園品牌，位於梅山鄉太興村（梅山鄉為大阿里山茶區種植面積最大的產地，約 1,090 公頃）。一家三口 40 年自產自銷阿里山高山茶（高山烏龍、金萱、蜜香紅茶），另販售合作茶農的紅烏龍（台東鹿野）與四季春（南投名間）；並提供阿里山茶園體驗線上預約（茶席、焙茶、採茶、製茶、茶酒、黃頭鷺生態導覽）。網站提供繁體中文與英文（/en 前綴）版本，支援線上購茶與體驗預約。
 
-Wu Jue Tea is a family-run tea farm in Meishan Township, Chiayi County, Taiwan (Alishan mountain range). For over 40 years we have grown, crafted and sold Taiwanese high-mountain teas — Alishan High Mountain Oolong, Jin Xuan (milk oolong), Honey Black Tea, Red Oolong and Four Seasons Spring — and we host on-farm tea experiences bookable online. English pages are under https://taiwantea.store/en
+Wu Jue Tea is a family-run tea farm in Meishan Township, Chiayi County, Taiwan (Alishan mountain range). For over 40 years we have grown, crafted and sold our own Alishan high-mountain teas — High Mountain Oolong, Jin Xuan (milk oolong) and Honey Black Tea. We also carry Red Oolong (Luye, Taitung) and Four Seasons Spring (Mingjian, Nantou) from partner growers, and we host on-farm tea experiences bookable online. English pages are under https://taiwantea.store/en
 
 ## 茶葉產品 Products
 
-- [茶葉系列 Tea Collection](https://taiwantea.store/products): 阿里山高山烏龍、金萱、蜜香紅茶、紅烏龍、四季春，罐裝茶葉，自家茶園直送
+- [茶葉系列 Tea Collection](https://taiwantea.store/products): 阿里山高山烏龍、金萱、蜜香紅茶（自家茶園）；紅烏龍、四季春（合作茶農）；罐裝茶葉
+- [阿里山高山烏龍茶 Alishan High Mountain Oolong](https://taiwantea.store/products/alishan-high-mountain-oolong): 自家茶園，嘉義阿里山 1,200m
+- [阿里山金萱茶 Alishan Jin Xuan](https://taiwantea.store/products/alishan-jin-xuan): 自家茶園，嘉義阿里山 800m
+- [蜜香紅茶 Honey Black Tea](https://taiwantea.store/products/honey-black-tea): 自家茶園，嘉義阿里山 1,200m
+- [紅烏龍茶 Red Oolong](https://taiwantea.store/products/red-oolong): 合作茶農，台東鹿野 350m
+- [四季春 Four Seasons Spring](https://taiwantea.store/products/four-seasons-spring): 合作茶農，南投名間 300m
 - [阿里山高山茶指南 Alishan Tea Guide](https://taiwantea.store/alishan-tea): 阿里山茶區範圍、梅山鄉為何是最大產地、霧抉茶在太興村的位置與風味介紹
 - [製茶過程 Tea Craftsmanship](https://taiwantea.store/process): 採摘、萎凋、揉捻、焙火——40 年職人工序完整介紹
 

@@ -25,6 +25,12 @@ vi.mock("@/lib/articles", () => ({
   ],
 }));
 
+// sitemap 也吃產品詳細頁（product-detail-pages）。不 mock 的話 @/lib/products 會在
+// 模組載入時建 Supabase client，測試環境沒有 URL，整個檔案直接掛掉
+vi.mock("@/lib/products", () => ({
+  getProducts: async () => [{ id: 3, slug: "alishan-jin-xuan" }],
+}));
+
 import { GET } from "@/app/robots.txt/route";
 import sitemap from "@/app/sitemap";
 
