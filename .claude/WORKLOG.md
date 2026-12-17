@@ -790,9 +790,44 @@ the API may result in the temporary or permanent suspension」。次要因素是
 - 預約（非測試）：賞鳥導覽 9/10–23 完成 2 筆／8 人，9/24 之後 0 筆；量太小，無法歸因
 - 未取得：Bing AI Performance、Cloudflare AI 爬蟲流量（兩個都沒登入）、Perplexity 實測（被機器人驗證擋）。robots.txt 沒被 Cloudflare 改回（無 `ai-train=no`）、llms.txt 200、5 種 AI 爬蟲 UA 都 200、sitemap 40 網址
 
-### 還沒做的
+### 上線結果
 
-（已搬到最後一節）
+- **正式站已換上新版（13:46）**：攻略文與導覽頁中英 4 頁新文都在、舊文 0 處。從寫入（12:43）到出現**花了 57 分鐘**＝等的是 1 小時快取過期，不是 webhook 即時清——佐證下方「確認 Sanity webhook 設定」那項確實沒涵蓋 article／experience
+- 攻略文「停車怎麼停？」第 1 段改成「平日車子直接開到門口……（假日怎麼停，請看下面）」（業主同意，2026-09-27 13:16 寫入，讀回中英相符）；路況句改照業主原話（兩條路、進太興村路窄注意會車，PR #37）
+
+## 2026-11-07 茶山體驗上架／下架開關（PR #38，已合併）
+
+- 目標：後台「排序與季節」每款體驗一個開關，關掉就不出現在網站上，也不再接新預約
+- 決策：開關放在既有的排序頁、沿用 `experience_types.is_active`；下架只擋新入口（預約、候補、想來登記、預約頁），已成立的預約、付款、退款、提醒照舊（design D4／D5）
+- 證據：`/verify` 四項全綠；預約與想來登記的擋法都做過反向驗證；checker PASS；openspec 已歸檔為 `2026-11-07-experience-visibility-toggle`
+- 正式站實測：下架後 20 秒內首頁、列表中英文都消失、詳細頁 404，稽核寫入 `update_experience_active`。**sitemap 沒跟著更新**，已另開 PR 修（`fix/sitemap-revalidate-on-visibility`）
+- 業主操作：茶山導覽（`cattle-egret-tour`）18:53 下架 → 19:12 被切回上架（同一個 IP，來源不明）→ 19:29 依業主指示再次下架。**目前兩款萬鷺朝鳳都是下架狀態**
+- 後台排序頁對比：淡色字改用 `tea-text-muted`、下架列底色改成 `tea-cream`，最低 4.52
+
+### 2026-11-07 鳥季後 SEO／AI SEO 成效檢查（目標：鳥季後拉起茶葉與茶山體驗）
+
+- **季節曲線（GSC 每週點擊）**：8/1–14 每週 1–4 → 9/5 那週高峰 694 → 10/31 那週 33。鳥季後 25 天（10/12–11/5）：180 點擊／3,370 曝光／CTR 5.3%／排名 5.1；攻略文一頁拿 143（79%）
+- **可歸因查詢裡，賞鳥 105 點擊、其他 5 點擊**（250 曝光）。茶本業半年（5/8–11/5）含「茶」查詢扣掉「信淳茶居」約 5 點擊；**產品名（金萱／烏龍／蜜香／紅烏龍／四季春）與品牌「霧抉」在 508 條查詢裡 0 條**。`/products`、`/en/products` 各 64 曝光 0 點擊
+- 有苗頭的非賞鳥詞：「採茶」半年 131 曝光排 11.0（差一步進首頁）、「阿里山採茶體驗」排 8–9、`alishan tea ceremony` 14 曝光排 14；`/en/experiences` CTR 15%、`/en/experiences/tea-ceremony` 3 點擊＋AI 曝光 15（非賞鳥頁第一名）
+- **Google 生成式 AI 曝光**鳥季後 907，攻略文 836（92%）；其餘：英文茶席 15、導覽 13、`/alishan-tea` 12、`/process` 10、`/products` 4
+- 索引：37 已建立；`/en`、`/en/about` 為「已檢索－尚未建立索引」
+- **轉換**（非測試）：茶葉付款訂單 9 月 1 筆 2,450、10 月 1 筆 1,000；體驗完成只有 9 月導覽 2 筆／8 人，茶體驗 0 筆完成（8 月與 11 月有 5 筆取消）；想來登記 1 筆
+- 程式面發現：**`/products` 的 Product JSON-LD 只有 3 款**——`src/lib/product-jsonld.ts:23` 過濾掉沒圖的商品，紅烏龍、四季春沒進結構化資料；全部 `url` 指向列表頁（BACKLOG #1 的老問題）。`/tea-guide` 底下只有萬鷺朝鳳一篇，沒有任何茶的文章
+- **異常**：`cattle-egret-tour` 在 20:02（台北）又被切回上架（`admin_audit_logs` id 154，IP 是 Cloudflare 段，看不到真實來源），與上方「19:29 再次下架」矛盾。要問業主是不是本人（**2026-12-17 業主確認是本人操作**）
+- 判讀：賞鳥成功的配方＝**一篇文章把具體問題（時間、地點、停車）答滿**→排 1–3、被 AI 引用。茶這邊沒有任何同類頁面；產品集中在一頁、沒有獨立網址，搜尋與 AI 都無從引用。「阿里山高山茶」是大品牌紅海，先打「梅山／太興＋體驗」與英文茶席這種競爭薄、已經排 6–14 的詞
+- 未取得：Bing AI Performance（仍未登入）、Cloudflare AI 爬蟲、Perplexity／ChatGPT 實測
+
+### 2026-12-17 SEO／AI SEO 複查與待建頁面清單（11/7 之後 main 沒有新程式，PR #39 仍未合併）
+
+- **GSC 11/6–12/16（41 天）**：127 點擊／3,390 曝光／CTR 3.8%／排名 6.7；每週點擊在 15–25 觸底。可歸因查詢：賞鳥 50 點擊，其他 3 點擊（321 曝光）。攻略文仍佔 75 點擊
+- 茶頁面**每日曝光**（對 10/12–11/5）：體驗詳細頁合計 5.4→7.8（+45%），`/products` 2.6→2.2，`/alishan-tea` 2.8→3.2 但排名 11.5→15.2；非賞鳥頁點擊每天約 1.1，持平
+- 新出現的詞：`tea ceremony classes near me` 35 曝光排 5.0、`烤茶` 31 曝光排 11.2、`烤茶是什麼茶` 排 4.4、`太興村`／`附近景點`／`梅山太興村`（在地找景點）、`wu tea taiwan` 55 曝光 0 點擊
+- **生成式 AI 報表**（現在也有點擊數）：823 曝光，攻略文 668（81%）；非賞鳥頁每天 2.8→3.8
+- **GA4**（`G-E186KMWS67`，業主 Chrome 可讀）：291 工作階段——direct 143、google 106、**chatgpt.com 10**（到 `/en/products`×2、`/`、英文導覽頁、採茶頁）、yahoo 10、facebook 5、bing 3。**量測缺口**：沒有購買／預約事件、後台 `/admin` 流量算在裡面、到達網頁大量 `(not set)`，訂單無法歸因到管道
+- **訂單變多了**：10/1 起付款 5 筆 6,510 元（10/16、11/12、12/02、12/07、12/15 韓國 PayPal 2,550），另有 11/10 貨到付款 8 包金萱 2,750 未完成；**5 位都是新客**。體驗 11/7 起 0 筆預約（11/15 外國客走聯絡表單）
+- 索引：已建立 37→32；`/en/experiences`、`/en/process`、`/en/about`、`/en/experiences/cattle-egret-tour` 是「已檢索－尚未建立索引」。購物報表：產品摘要 9、商家資訊 9 有效
+- **內容盤點的硬傷**：產品中文介紹只有 46–50 字、沒有相簿；紅烏龍、四季春仍沒照片（不進 JSON-LD）；**`/products` meta 寫「每一款都來自自家茶園」、首頁 meta 與 llms.txt 把紅烏龍／四季春列為自產自銷，但 `src/data/tea-process.ts` 標這兩款是合作茶農**（`messages/zh.json:232`、`:167`）；體驗頁標題只有「採茶 | 霧抉茶」，沒有「體驗／嘉義／梅山」；`/experiences` 沒有結構化資料；採茶頁只寫「本季已結束，明年再見」；品飲組（`product_bundles` id 1）是停用狀態；`cattle-egret-tour` 仍是上架、sitemap 仍有它
+- **待建頁面（依序）**：①`/products/[slug]`×5＋英文（BACKLOG #1）②年節送禮頁（2027 春節 2/6）③茶款比較文（金萱／烏龍／蜜香／紅烏龍／四季春怎麼選）④高山茶沖泡指南 ⑤「烤茶是什麼」→烤茶體驗 ⑥「嘉義梅山太興村怎麼玩」四季在地攻略（承接攻略文流量）⑦採茶體驗問答文（春茶季前）⑧英文「Chiayi／Alishan 茶體驗與無車交通」。③–⑧都要先向業主問事實（沖泡參數、採茶季月份、送禮最後出貨日、包裝）
 
 ## 2026-12-17 茶葉來源文案修正＋產品詳細頁
 
@@ -803,17 +838,19 @@ the API may result in the temporary or permanent suspension」。次要因素是
 - **產品詳細頁**（分支 `feat/product-detail-pages`，openspec `product-detail-pages`，從 backlog 搬回開工）：`/products/[slug]` 與 `/en`；來源標示依 `tea-process.ts`；購買區與商品卡共用 `buildVariants`；Product（每規格一個 Offer、依庫存 OutOfStock、≥3 則才有 aggregateRating、沒照片不輸出）＋BreadcrumbList；列表 ItemList、商品卡茶名、sitemap、llms.txt 都連到詳細頁；後台改商品清詳細頁快取。`/verify`：92 檔／1229 測試、tsc 0、lint 0 error、build 成功；`next start` 實測五款中英 200、下架與不存在 slug 404、合作茶農頁無「自家茶園」、未登入加入購物車導向登入、商品卡 375／1024 寬仍 632px
 - 業主確認產品頁新文案措辭（「措辭可以」）：llms.txt 產品區五行＋詳細頁 `productDetail` 介面字，記在 owner-source-quotes §3A.2
 - **PR #40 合併上線**（`1e4c136`，兩批一起）。`deploy-check` 全部 20 項通過＋curl 驗 404、JSON-LD、sitemap 10 個產品網址；openspec 已用 `npx openspec archive` 歸檔為 `2026-12-17-product-detail-pages`，主規格 `openspec/specs/product-detail-page/`
+- **業主完成（2026-12-17）**：GSC 對五個產品頁要求建立索引、用自己帳號實測詳細頁加入購物車、四季春英文產地改成 `Nantou, Mingjian`（DB 查證）
+- **業主確認 11/07 20:02 把茶山導覽切回上架是本人操作**（audit id 154，IP 是 Cloudflare 段所以當時看不出來源）——不是帳號外洩，待辦移除
+- **PR #39 與 main 整併**：WORKLOG 兩邊的節與待辦清單合併成本節這一份；`sitemap.ts` 同時保留 1 小時保底更新與產品頁網址；lessons 兩條都留
 
 ### 還沒做的
-- **到 GSC 對五個產品頁「要求建立索引」**（只有業主能做）：`/products/` 底下的 alishan-high-mountain-oolong、alishan-jin-xuan、honey-black-tea、red-oolong、four-seasons-spring
 - **copy-guardian 的文案後續待業主決定**：en 首頁 meta "every cup is one we made ourselves"、價值卡「不假他人之手」與合作茶農句打架、`opengraph-image.tsx:130`「自產自銷高山茶」、品牌故事「每一道工序都由我們一家三口親手把關」、`alishan-tea/page.tsx:55,103`、`experiences.ts:67`「烏龍等」；**en.json:107 "Three generations" 中文是「一家三口」，要問業主幾代人在做茶**
 - 紅烏龍、四季春**沒有商品照片**→ 詳細頁與列表都不輸出 Product 結構化資料、拿不到商品富摘要。業主補照片（後台上傳）後自動恢復
-- 四季春英文產地 DB 是 `Nantou , Mingjian`（逗號前多一格），詳細頁標題與卡片都會顯示；後台商品編輯即可改
-- 詳細頁**已登入加入購物車沒實跑**（沒有測試帳號）；行為由共用 `buildVariants` 與單元測試釘住，上線後業主用自己帳號試一次
 - 產品詳細頁內容很薄（中文介紹 46–50 字）。要補沖泡建議、採收季、適合誰——**都需要業主提供事實**，問到後另案接 Sanity product
-- **PR #39（`fix/sitemap-revalidate-on-visibility`）現在與 main 衝突**：`.claude/WORKLOG.md`（11/07、12/17 兩節）與 `src/app/sitemap.ts`（不同段落）要手動整併後才能合併
-- **正式站已換上新版（13:46）**：攻略文與導覽頁中英 4 頁新文都在、舊文 0 處。從寫入（12:43）到出現**花了 57 分鐘**＝等的是 1 小時快取過期，不是 webhook 即時清——佐證下方「確認 Sanity webhook 設定」那項確實沒涵蓋 article／experience
-- 攻略文「停車怎麼停？」第 1 段改成「平日車子直接開到門口……（假日怎麼停，請看下面）」（業主同意，2026-09-27 13:16 寫入，讀回中英相符）；路況句改照業主原話（兩條路、進太興村路窄注意會車，PR #37）
+- **鳥季後拉茶本業**（12/17 待建清單）：~~來源文案~~、~~產品詳細頁~~ 已上線（PR #40）→ 補紅烏龍／四季春產品照 → 年節送禮頁（春節 2/6，最晚 1 月上旬上線）→ 體驗頁標題加「體驗＋嘉義梅山」、`/experiences` 補 ItemList → 茶知識文章與英文頁
+- **GA4 補量測**：送出購買／預約事件、排除 `/admin` 流量，才能知道新客訂單從哪裡來；Bing Webmaster 仍要業主登入
+- **PR #39 合併後**，在正式站確認 `/sitemap.xml` 與體驗上下架狀態一致：下架的體驗不在、上架的在（12/17 `cattle-egret-tour` 為上架，所以目前應該**有**它）。產品下架目前只靠 sitemap 的 1 小時保底，後台改商品沒有主動清 `/sitemap.xml`
+- **`llms.txt` 的體驗清單是寫死的**，上下架不會跟著變（11/07 下架導覽時就落後過）。BACKLOG #3（`llms-txt-from-db`）：改成依資料庫產生，或每次上下架手動同步（`deploy-check` 會比對 llms.txt，要一起改）
+- 後台既有的「季節中」綠色標籤，白字放在 `tea-green` 上對比只有 3.05，沒有修
 - **通用 FAQ「體驗地點在哪裡？如何前往？」改寫待業主核准**：定稿與腳本 `scripts/sanity-faq-transport.mjs`（空跑中英舊文相符）。改掉「轉乘當地接駁」（業主：沒有接駁）、「台162甲線」（縣道，改寫梅山／竹崎兩條路）、「現場停車方便」、「導航資訊」（確認信只有地址）
 - 竹崎交流道那條路**經過哪裡、開多久**沒問到；站上 `DRIVE_TIMES`／`ROAD_NOTE` 目前只寫梅山交流道
 - 建議（待業主決定）：萬鷺朝鳳導覽的**預約確認信**加停車提醒（來電告知台數、停滿擋路口），很多人預約時不看注意事項

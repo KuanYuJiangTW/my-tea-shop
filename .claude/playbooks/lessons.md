@@ -147,6 +147,12 @@
 - 規則：要改 Sanity 正式內容時，**第一輪提案就告訴業主「寫入這步可能要你自己跑一行指令」**；寫入一律做成「預設空跑＋舊文逐字比對＋`ifRevisionID`」的腳本放在 `scripts/`，被擋就把指令交給業主，**不要換工具或拆步驟繞過分類器**。
 - 去處：暫存於此（範本：`scripts/sanity-egret-holiday-parking.mjs`）。
 
+## 2026-11-07 `revalidatePath("/", "layout")` 清不到 sitemap.xml，本機測試也看不出來
+- 情境：體驗上下架開關（PR #38）設計成「清全站換保證不漏」，規格也寫 sitemap 要立即反映。本機與測試都過，因為測的是本來就下架的體驗，建置時就不在 sitemap 裡
+- 代價：上線後正式站下架茶山導覽，頁面 1 分鐘內消失，sitemap 卻停在部署當下的版本（`Age: 548`、`x-vercel-cache: HIT`），要另開 PR 補
+- 規則：寫「切換後要清快取」的功能時，對 sitemap.xml、robots.txt 這類 metadata route 另外呼叫 `revalidatePath("/sitemap.xml")`，並在正式站對**切換前後狀態不同**的那筆資料實測，不要拿原本就是目標狀態的資料當樣本
+- 去處：暫存於此
+
 ## 2026-12-17 deploy-check 的 `--expect` 比對原始 HTML，JSX 相鄰文字中間有 `<!-- -->`，7 項假 FAIL
 - 情境：產品頁上線後用 `check-live.mjs --expect "/products/red-oolong::合作茶農・台東鹿野"` 驗來源徽章。JSX 寫的是 `{tpr(...)}・{origin}`，React SSR 會在相鄰的文字節點之間插 `<!-- -->`，原始 HTML 實際是 `合作茶農<!-- -->・<!-- -->台東鹿野`
 - 代價：7 項回報「缺少」，exit 1。差點當成部署沒換版或程式壞掉，多花一輪 curl 才確認畫面其實是對的。這是 2026-09-04 那條的反方向——那次是「沒算繪也搜得到」，這次是「有算繪卻搜不到」
