@@ -802,15 +802,16 @@ the API may result in the temporary or permanent suspension」。次要因素是
 - **文案來源修正**（分支 `fix/tea-sourcing-copy`，`2836359`）：業主核准「紅烏龍、四季春也是從我們家寄出，合作茶農可以」。搜尋摘要、OG、llms.txt、品牌價值卡不再把五款寫成全部自家茶園；英文刪 "No middlemen"。依據寫進 `docs/owner-source-quotes.md` §3A；`tea-sourcing-copy.test.ts` 7 條（反向驗證：退回舊文 6 條紅）
 - **產品詳細頁**（分支 `feat/product-detail-pages`，openspec `product-detail-pages`，從 backlog 搬回開工）：`/products/[slug]` 與 `/en`；來源標示依 `tea-process.ts`；購買區與商品卡共用 `buildVariants`；Product（每規格一個 Offer、依庫存 OutOfStock、≥3 則才有 aggregateRating、沒照片不輸出）＋BreadcrumbList；列表 ItemList、商品卡茶名、sitemap、llms.txt 都連到詳細頁；後台改商品清詳細頁快取。`/verify`：92 檔／1229 測試、tsc 0、lint 0 error、build 成功；`next start` 實測五款中英 200、下架與不存在 slug 404、合作茶農頁無「自家茶園」、未登入加入購物車導向登入、商品卡 375／1024 寬仍 632px
 - 業主確認產品頁新文案措辭（「措辭可以」）：llms.txt 產品區五行＋詳細頁 `productDetail` 介面字，記在 owner-source-quotes §3A.2
+- **PR #40 合併上線**（`1e4c136`，兩批一起）。`deploy-check` 全部 20 項通過＋curl 驗 404、JSON-LD、sitemap 10 個產品網址；openspec 已用 `npx openspec archive` 歸檔為 `2026-12-17-product-detail-pages`，主規格 `openspec/specs/product-detail-page/`
 
 ### 還沒做的
-- **兩個分支都還沒開 PR（等業主開口）**：`fix/tea-sourcing-copy`（文案來源修正）→ `feat/product-detail-pages`（產品詳細頁，含前者的 commit）。合併後跑 `deploy-check`，並到 GSC 對五個產品頁「要求建立索引」
+- **到 GSC 對五個產品頁「要求建立索引」**（只有業主能做）：`/products/` 底下的 alishan-high-mountain-oolong、alishan-jin-xuan、honey-black-tea、red-oolong、four-seasons-spring
 - **copy-guardian 的文案後續待業主決定**：en 首頁 meta "every cup is one we made ourselves"、價值卡「不假他人之手」與合作茶農句打架、`opengraph-image.tsx:130`「自產自銷高山茶」、品牌故事「每一道工序都由我們一家三口親手把關」、`alishan-tea/page.tsx:55,103`、`experiences.ts:67`「烏龍等」；**en.json:107 "Three generations" 中文是「一家三口」，要問業主幾代人在做茶**
 - 紅烏龍、四季春**沒有商品照片**→ 詳細頁與列表都不輸出 Product 結構化資料、拿不到商品富摘要。業主補照片（後台上傳）後自動恢復
 - 四季春英文產地 DB 是 `Nantou , Mingjian`（逗號前多一格），詳細頁標題與卡片都會顯示；後台商品編輯即可改
 - 詳細頁**已登入加入購物車沒實跑**（沒有測試帳號）；行為由共用 `buildVariants` 與單元測試釘住，上線後業主用自己帳號試一次
 - 產品詳細頁內容很薄（中文介紹 46–50 字）。要補沖泡建議、採收季、適合誰——**都需要業主提供事實**，問到後另案接 Sanity product
-- `.claude/WORKLOG.md` 與 PR #39 分支（`fix/sitemap-revalidate-on-visibility`）的 11/07、12/17 兩節會衝突；`src/app/sitemap.ts` 兩邊也都有改（不同段落），合併時手動整併
+- **PR #39（`fix/sitemap-revalidate-on-visibility`）現在與 main 衝突**：`.claude/WORKLOG.md`（11/07、12/17 兩節）與 `src/app/sitemap.ts`（不同段落）要手動整併後才能合併
 - **正式站已換上新版（13:46）**：攻略文與導覽頁中英 4 頁新文都在、舊文 0 處。從寫入（12:43）到出現**花了 57 分鐘**＝等的是 1 小時快取過期，不是 webhook 即時清——佐證下方「確認 Sanity webhook 設定」那項確實沒涵蓋 article／experience
 - 攻略文「停車怎麼停？」第 1 段改成「平日車子直接開到門口……（假日怎麼停，請看下面）」（業主同意，2026-09-27 13:16 寫入，讀回中英相符）；路況句改照業主原話（兩條路、進太興村路窄注意會車，PR #37）
 - **通用 FAQ「體驗地點在哪裡？如何前往？」改寫待業主核准**：定稿與腳本 `scripts/sanity-faq-transport.mjs`（空跑中英舊文相符）。改掉「轉乘當地接駁」（業主：沒有接駁）、「台162甲線」（縣道，改寫梅山／竹崎兩條路）、「現場停車方便」、「導航資訊」（確認信只有地址）

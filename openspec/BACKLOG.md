@@ -63,4 +63,4 @@ OpenSpec 的 `changes/` 只有兩種狀態：**在做**、**做完歸檔**。
 
 ## 已從 backlog 畢業
 
-- **2026-12-17 `product-detail-pages`** → `openspec/changes/product-detail-pages/`。開工理由：鳥季後茶本業在搜尋幾乎零能見度，ChatGPT 已開始把人帶到 `/en/products`，但沒有單一產品頁可引用（WORKLOG 2026-12-17 複查）
+- **2026-12-17 `product-detail-pages`** → `openspec/changes/product-detail-pages/`（同日上線並歸檔為 `archive/2026-12-17-product-detail-pages`，PR #40）。開工理由：鳥季後茶本業在搜尋幾乎零能見度，ChatGPT 已開始把人帶到 `/en/products`，但沒有單一產品頁可引用（WORKLOG 2026-12-17 複查）

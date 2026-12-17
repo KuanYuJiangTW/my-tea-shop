@@ -4,7 +4,7 @@ import { join } from "path";
 import { NextRequest } from "next/server";
 import type { Product } from "@/types";
 
-// 產品詳細頁 /products/[slug]（openspec/changes/product-detail-pages）。
+// 產品詳細頁 /products/[slug]（規格：openspec/specs/product-detail-page/；變更紀錄已歸檔於 openspec/changes/archive/2026-12-17-product-detail-pages/）。
 //
 // 要釘住的不變量：
 //   1. 詳細頁與商品卡的購物車行為一致——同一份 buildVariants，購物車 id 規則不變

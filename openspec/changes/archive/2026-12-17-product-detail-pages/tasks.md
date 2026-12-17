@@ -36,4 +36,7 @@
       **已登入加入購物車未實跑**（無測試帳號），以單元測試釘住共用 buildVariants 與購物車 id
 - [x] 4.4 checker 驗收
       2026-12-17：10 條全 PASS。補上它指出的缺口——sitemap 含產品頁網址的直接斷言（`sitemap-routes-exist.test.ts`）
-- [ ] 4.5 上線後 `deploy-check` 驗產品頁 200 與 llms.txt
+- [x] 4.5 上線後 `deploy-check` 驗產品頁 200 與 llms.txt
+      2026-12-17 PR #40 合併（`1e4c136`），Vercel 約 2 分半部署完成。`check-live.mjs` 全部 20 項通過：五款中英詳細頁 200 且來源徽章正確、
+      列表頁連到詳細頁、sitemap 含產品頁、llms.txt 新五行與來源修正。另以 curl 驗：東方美人與不存在 slug 回 404；
+      金萱中英頁有 Product＋AggregateRating＋BreadcrumbList，紅烏龍、四季春只有 BreadcrumbList；sitemap 產品網址 10 個
