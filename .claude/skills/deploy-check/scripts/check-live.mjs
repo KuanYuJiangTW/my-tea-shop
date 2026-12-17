@@ -51,11 +51,18 @@ async function check(c) {
       headers: { "cache-control": "no-cache", "user-agent": "deploy-check/1.0" },
     });
 
+    // 不讀內容的項目一定要取消 body。沒讀完的 body 會讓連線一直開著，
+    // 程序要等伺服器自己斷線才會結束——2026-12-17 實測 7 次有 1 次卡滿 90 秒
+    // （全過時沒有 process.exit，所以只有「全部通過」會卡；有失敗時被 exit(1) 蓋掉了）
+    const discard = () => res.body?.cancel().catch(() => {});
+
     const wantStatus = c.status ?? 200;
     if (res.status !== wantStatus) {
+      await discard();
       return results.push({ label, ok: false, msg: `HTTP ${res.status}，預期 ${wantStatus}` });
     }
     if (method === "HEAD" || (!c.mustContain?.length && !c.mustNotContain?.length)) {
+      await discard();
       return results.push({ label, ok: true, msg: `HTTP ${res.status}` });
     }
 

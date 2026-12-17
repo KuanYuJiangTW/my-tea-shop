@@ -841,6 +841,8 @@ the API may result in the temporary or permanent suspension」。次要因素是
 - **業主完成（2026-12-17）**：GSC 對五個產品頁要求建立索引、用自己帳號實測詳細頁加入購物車、四季春英文產地改成 `Nantou, Mingjian`（DB 查證）
 - **業主確認 11/07 20:02 把茶山導覽切回上架是本人操作**（audit id 154，IP 是 Cloudflare 段所以當時看不出來源）——不是帳號外洩，待辦移除
 - **PR #39 與 main 整併**：WORKLOG 兩邊的節與待辦清單合併成本節這一份；`sitemap.ts` 同時保留 1 小時保底更新與產品頁網址；lessons 兩條都留
+- **PR #39 合併上線**（`90ddafa`）：正式站 sitemap 與 DB 一致——上架的 6 個體驗都在（含 `cattle-egret-tour`）、下架的 `egret-half-day` 不在、產品頁 10 個；部署後重新產生（`Age` 105 秒），1 小時保底更新生效
+- **deploy-check 偶爾跑完不結束**：只檢查狀態碼的項目沒取消 response body，連線要等伺服器斷線才釋放（修前 7 次卡 1 次滿 90 秒）。改成取消 body 後 8 次都在印完 1 毫秒內結束；失敗時 exit 1、`--expect`、404 路徑都驗過
 
 ### 還沒做的
 - **copy-guardian 的文案後續待業主決定**：en 首頁 meta "every cup is one we made ourselves"、價值卡「不假他人之手」與合作茶農句打架、`opengraph-image.tsx:130`「自產自銷高山茶」、品牌故事「每一道工序都由我們一家三口親手把關」、`alishan-tea/page.tsx:55,103`、`experiences.ts:67`「烏龍等」；**en.json:107 "Three generations" 中文是「一家三口」，要問業主幾代人在做茶**
@@ -848,7 +850,6 @@ the API may result in the temporary or permanent suspension」。次要因素是
 - 產品詳細頁內容很薄（中文介紹 46–50 字）。要補沖泡建議、採收季、適合誰——**都需要業主提供事實**，問到後另案接 Sanity product
 - **鳥季後拉茶本業**（12/17 待建清單）：~~來源文案~~、~~產品詳細頁~~ 已上線（PR #40）→ 補紅烏龍／四季春產品照 → 年節送禮頁（春節 2/6，最晚 1 月上旬上線）→ 體驗頁標題加「體驗＋嘉義梅山」、`/experiences` 補 ItemList → 茶知識文章與英文頁
 - **GA4 補量測**：送出購買／預約事件、排除 `/admin` 流量，才能知道新客訂單從哪裡來；Bing Webmaster 仍要業主登入
-- **PR #39 合併後**，在正式站確認 `/sitemap.xml` 與體驗上下架狀態一致：下架的體驗不在、上架的在（12/17 `cattle-egret-tour` 為上架，所以目前應該**有**它）。產品下架目前只靠 sitemap 的 1 小時保底，後台改商品沒有主動清 `/sitemap.xml`
 - **`llms.txt` 的體驗清單是寫死的**，上下架不會跟著變（11/07 下架導覽時就落後過）。BACKLOG #3（`llms-txt-from-db`）：改成依資料庫產生，或每次上下架手動同步（`deploy-check` 會比對 llms.txt，要一起改）
 - 後台既有的「季節中」綠色標籤，白字放在 `tea-green` 上對比只有 3.05，沒有修
 - **通用 FAQ「體驗地點在哪裡？如何前往？」改寫待業主核准**：定稿與腳本 `scripts/sanity-faq-transport.mjs`（空跑中英舊文相符）。改掉「轉乘當地接駁」（業主：沒有接駁）、「台162甲線」（縣道，改寫梅山／竹崎兩條路）、「現場停車方便」、「導航資訊」（確認信只有地址）
