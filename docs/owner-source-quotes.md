@@ -281,6 +281,10 @@ repo：照片說明、體驗備援注意事項、llms.txt。三種方案引言�
 - 五款茶**都由自家出貨**，所以「由我們自家出貨，不經第三方倉儲」對五款都成立
 - 對外稱呼一律用「**合作茶農**」（英文 partner growers）
 - 同日核准的改法：搜尋摘要、llms.txt 不再把紅烏龍、四季春列進「自產自銷／自家茶園」；品牌價值卡保留「全程親手把關」，句尾補「紅烏龍與四季春來自合作茶農，製茶過程頁有完整標示」，英文拿掉 "No middlemen"
+- 同日產品詳細頁（`/products/[slug]`）上線前的文案，業主回「**措辭可以**」：
+  - `public/llms.txt` 產品區五行：高山烏龍、金萱、蜜香紅茶標「自家茶園」＋嘉義阿里山與海拔；紅烏龍標「合作茶農，台東鹿野 350m」、四季春標「合作茶農，南投名間 300m」
+  - 詳細頁介面字（`messages/*.json` 的 `productDetail`）：頁面路徑、產地、海拔、茶種、其他茶款、看製茶過程與茶葉來源（英文 Breadcrumb、Origin、Altitude、Type、Other teas、See the tea process and where each tea comes from）
+  - 詳細頁的來源徽章沿用製茶過程頁已上線的「自家茶園／合作茶農」字串，依 `src/data/tea-process.ts` 顯示
 
 ### 3A.3 寫文案的規則
 

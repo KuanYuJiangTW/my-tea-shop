@@ -801,9 +801,9 @@ the API may result in the temporary or permanent suspension」。次要因素是
 ### 已完成
 - **文案來源修正**（分支 `fix/tea-sourcing-copy`，`2836359`）：業主核准「紅烏龍、四季春也是從我們家寄出，合作茶農可以」。搜尋摘要、OG、llms.txt、品牌價值卡不再把五款寫成全部自家茶園；英文刪 "No middlemen"。依據寫進 `docs/owner-source-quotes.md` §3A；`tea-sourcing-copy.test.ts` 7 條（反向驗證：退回舊文 6 條紅）
 - **產品詳細頁**（分支 `feat/product-detail-pages`，openspec `product-detail-pages`，從 backlog 搬回開工）：`/products/[slug]` 與 `/en`；來源標示依 `tea-process.ts`；購買區與商品卡共用 `buildVariants`；Product（每規格一個 Offer、依庫存 OutOfStock、≥3 則才有 aggregateRating、沒照片不輸出）＋BreadcrumbList；列表 ItemList、商品卡茶名、sitemap、llms.txt 都連到詳細頁；後台改商品清詳細頁快取。`/verify`：92 檔／1229 測試、tsc 0、lint 0 error、build 成功；`next start` 實測五款中英 200、下架與不存在 slug 404、合作茶農頁無「自家茶園」、未登入加入購物車導向登入、商品卡 375／1024 寬仍 632px
+- 業主確認產品頁新文案措辭（「措辭可以」）：llms.txt 產品區五行＋詳細頁 `productDetail` 介面字，記在 owner-source-quotes §3A.2
 
 ### 還沒做的
-- **⚠️ 合併前要業主確認的對外文案**：`public/llms.txt` 產品區新增五行（各茶詳細頁連結＋自家茶園／合作茶農＋產地海拔）、詳細頁新介面字串 `messages/*.json` 的 `productDetail`（頁面路徑、產地、海拔、茶種、其他茶款、看製茶過程與茶葉來源）
 - **兩個分支都還沒開 PR（等業主開口）**：`fix/tea-sourcing-copy`（文案來源修正）→ `feat/product-detail-pages`（產品詳細頁，含前者的 commit）。合併後跑 `deploy-check`，並到 GSC 對五個產品頁「要求建立索引」
 - **copy-guardian 的文案後續待業主決定**：en 首頁 meta "every cup is one we made ourselves"、價值卡「不假他人之手」與合作茶農句打架、`opengraph-image.tsx:130`「自產自銷高山茶」、品牌故事「每一道工序都由我們一家三口親手把關」、`alishan-tea/page.tsx:55,103`、`experiences.ts:67`「烏龍等」；**en.json:107 "Three generations" 中文是「一家三口」，要問業主幾代人在做茶**
 - 紅烏龍、四季春**沒有商品照片**→ 詳細頁與列表都不輸出 Product 結構化資料、拿不到商品富摘要。業主補照片（後台上傳）後自動恢復

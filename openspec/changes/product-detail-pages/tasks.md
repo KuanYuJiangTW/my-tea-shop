@@ -22,7 +22,7 @@
 - [x] 3.1 商品卡茶名連到詳細頁（不改卡片高度）
 - [x] 3.2 sitemap 加入產品頁 zh／en
 - [x] 3.3 llms.txt 茶葉產品區改列各詳細頁
-      ⚠️ 對外文案，合併前需業主確認措辭
+      2026-12-17 業主確認措辭（「措辭可以」），連同 `productDetail` 介面字；記在 `docs/owner-source-quotes.md` §3A.2
 - [x] 3.4 後台 `PATCH/DELETE /api/admin/products/[id]` 清詳細頁與英文列表快取
 
 ## 4. 驗證
