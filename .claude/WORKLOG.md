@@ -813,7 +813,7 @@ the API may result in the temporary or permanent suspension」。次要因素是
 - 索引：37 已建立；`/en`、`/en/about` 為「已檢索－尚未建立索引」
 - **轉換**（非測試）：茶葉付款訂單 9 月 1 筆 2,450、10 月 1 筆 1,000；體驗完成只有 9 月導覽 2 筆／8 人，茶體驗 0 筆完成（8 月與 11 月有 5 筆取消）；想來登記 1 筆
 - 程式面發現：**`/products` 的 Product JSON-LD 只有 3 款**——`src/lib/product-jsonld.ts:23` 過濾掉沒圖的商品，紅烏龍、四季春沒進結構化資料；全部 `url` 指向列表頁（BACKLOG #1 的老問題）。`/tea-guide` 底下只有萬鷺朝鳳一篇，沒有任何茶的文章
-- **異常**：`cattle-egret-tour` 在 20:02（台北）又被切回上架（`admin_audit_logs` id 154，IP 是 Cloudflare 段，看不到真實來源），與上方「19:29 再次下架」矛盾。要問業主是不是本人
+- **異常**：`cattle-egret-tour` 在 20:02（台北）又被切回上架（`admin_audit_logs` id 154，IP 是 Cloudflare 段，看不到真實來源），與上方「19:29 再次下架」矛盾。要問業主是不是本人（**2026-12-17 業主確認是本人操作**）
 - 判讀：賞鳥成功的配方＝**一篇文章把具體問題（時間、地點、停車）答滿**→排 1–3、被 AI 引用。茶這邊沒有任何同類頁面；產品集中在一頁、沒有獨立網址，搜尋與 AI 都無從引用。「阿里山高山茶」是大品牌紅海，先打「梅山／太興＋體驗」與英文茶席這種競爭薄、已經排 6–14 的詞
 - 未取得：Bing AI Performance（仍未登入）、Cloudflare AI 爬蟲、Perplexity／ChatGPT 實測
 
@@ -839,13 +839,13 @@ the API may result in the temporary or permanent suspension」。次要因素是
 - 業主確認產品頁新文案措辭（「措辭可以」）：llms.txt 產品區五行＋詳細頁 `productDetail` 介面字，記在 owner-source-quotes §3A.2
 - **PR #40 合併上線**（`1e4c136`，兩批一起）。`deploy-check` 全部 20 項通過＋curl 驗 404、JSON-LD、sitemap 10 個產品網址；openspec 已用 `npx openspec archive` 歸檔為 `2026-12-17-product-detail-pages`，主規格 `openspec/specs/product-detail-page/`
 - **業主完成（2026-12-17）**：GSC 對五個產品頁要求建立索引、用自己帳號實測詳細頁加入購物車、四季春英文產地改成 `Nantou, Mingjian`（DB 查證）
+- **業主確認 11/07 20:02 把茶山導覽切回上架是本人操作**（audit id 154，IP 是 Cloudflare 段所以當時看不出來源）——不是帳號外洩，待辦移除
 - **PR #39 與 main 整併**：WORKLOG 兩邊的節與待辦清單合併成本節這一份；`sitemap.ts` 同時保留 1 小時保底更新與產品頁網址；lessons 兩條都留
 
 ### 還沒做的
 - **copy-guardian 的文案後續待業主決定**：en 首頁 meta "every cup is one we made ourselves"、價值卡「不假他人之手」與合作茶農句打架、`opengraph-image.tsx:130`「自產自銷高山茶」、品牌故事「每一道工序都由我們一家三口親手把關」、`alishan-tea/page.tsx:55,103`、`experiences.ts:67`「烏龍等」；**en.json:107 "Three generations" 中文是「一家三口」，要問業主幾代人在做茶**
 - 紅烏龍、四季春**沒有商品照片**→ 詳細頁與列表都不輸出 Product 結構化資料、拿不到商品富摘要。業主補照片（後台上傳）後自動恢復
 - 產品詳細頁內容很薄（中文介紹 46–50 字）。要補沖泡建議、採收季、適合誰——**都需要業主提供事實**，問到後另案接 Sanity product
-- **`cattle-egret-tour` 11/07 20:02 被切回上架**（audit id 154，IP 是 Cloudflare 段）：問業主是不是本人；不是的話查後台帳號。**2026-12-17 查 DB 仍是上架中**
 - **鳥季後拉茶本業**（12/17 待建清單）：~~來源文案~~、~~產品詳細頁~~ 已上線（PR #40）→ 補紅烏龍／四季春產品照 → 年節送禮頁（春節 2/6，最晚 1 月上旬上線）→ 體驗頁標題加「體驗＋嘉義梅山」、`/experiences` 補 ItemList → 茶知識文章與英文頁
 - **GA4 補量測**：送出購買／預約事件、排除 `/admin` 流量，才能知道新客訂單從哪裡來；Bing Webmaster 仍要業主登入
 - **PR #39 合併後**，在正式站確認 `/sitemap.xml` 與體驗上下架狀態一致：下架的體驗不在、上架的在（12/17 `cattle-egret-tour` 為上架，所以目前應該**有**它）。產品下架目前只靠 sitemap 的 1 小時保底，後台改商品沒有主動清 `/sitemap.xml`
