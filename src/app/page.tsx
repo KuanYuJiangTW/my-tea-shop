@@ -75,7 +75,7 @@ export default async function HomePage() {
       "postalCode": "603",
       "addressCountry": "TW",
     },
-    "description": "嘉義阿里山梅山，一家三口40年堅持，自產自銷台灣高山烏龍茶、金萱茶、紅茶、四季春。",
+    "description": "嘉義阿里山梅山，一家三口40年堅持，自產自銷阿里山高山烏龍、金萱與蜜香紅茶。",
     "priceRange": "$$",
     "geo": {
       "@type": "GeoCoordinates",

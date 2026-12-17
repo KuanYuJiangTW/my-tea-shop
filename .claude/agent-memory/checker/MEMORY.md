@@ -21,3 +21,5 @@
 
 - 2026-11-07 後台 API 測試常把 `withAdminAuth` mock 成 identity（如 `admin-experience-active.test.ts`）→ 那份測試**證明不了** 401 與 audit action 字串；401 只能靠 `route-auth-coverage.test.ts`（靜態掃描有包 guard），audit 的 action 值無自動測試，驗 spec 的「401／稽核」Scenario 要標「僅靜態涵蓋」。
 - 2026-11-07 `npx tsc --noEmit | tail` 的 `$?` 是 tail 的 exit code，不是 tsc 的；看輸出是否為空才準。
+- 2026-12-17 想核對 DB 的 products 實際資料：用 `.env.local` 的 anon key 打 REST 會回 `[]`（RLS 擋），驗不到；llms.txt／slug 與 DB 一致與否只能標「靜態比對（`src/data/products.ts`＋實作者 next start 紀錄）」，不要硬說已驗。
+- 2026-12-17 驗「搬出共用函式、邏輯不變」：`diff <(git show HEAD:舊檔 | sed -n 範圍) <(sed -n 範圍 新檔)`，只剩 `export` 差異即逐行等價。

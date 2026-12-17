@@ -19,24 +19,6 @@ OpenSpec 的 `changes/` 只有兩種狀態：**在做**、**做完歸檔**。
 
 ## 目前的 backlog
 
-### 1. `product-detail-pages` — 產品獨立頁 `/products/[slug]`
-
-**提案**：`openspec/backlog/product-detail-pages/proposal.md`（2026-07-27 立案，未開工）
-
-五款茶葉目前全擠在 `/products` 列表頁。AI 搜尋回答「阿里山金萱哪裡買」時**沒有可精準引用的頁面**，
-結構化資料裡每個 Product 的 `url` 只能指向列表頁，拿不到 Google 商品富摘要。
-Sanity 的 product schema（slug、介紹、相簿）早就設計好但從未使用。
-
-**2026-08-31 查證**：`/products/[slug]` 確實不存在，線上實測回 **404**。真的沒開工。
-
-**為什麼值得做**：同日的 AI 引用實測顯示，三個目標查詢都沒有出現 taiwantea.store，
-競品全是經營多年的觀光茶園頁與套裝行程頁。**產品獨立頁是補收錄的主要槓桿之一。**
-它同時是 `agentic-commerce-mcp` 的前置（AI 助理推薦單一產品時需要可直達的頁面）。
-
-**開工訊號**：想認真補 AI 搜尋收錄時，這個排第一。
-
----
-
 ### 2. `agentic-commerce-mcp` — 讓 AI 助理直接查詢與預約
 
 **提案**：`openspec/backlog/agentic-commerce-mcp/proposal.md`（2026-07-27 立案，未開工）
@@ -81,4 +63,4 @@ Sanity 的 product schema（slug、介紹、相簿）早就設計好但從未使
 
 ## 已從 backlog 畢業
 
-（尚無。搬回 `changes/` 開工的項目記在這裡，寫明日期。）
+- **2026-12-17 `product-detail-pages`** → `openspec/changes/product-detail-pages/`。開工理由：鳥季後茶本業在搜尋幾乎零能見度，ChatGPT 已開始把人帶到 `/en/products`，但沒有單一產品頁可引用（WORKLOG 2026-12-17 複查）

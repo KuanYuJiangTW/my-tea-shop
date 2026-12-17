@@ -2,6 +2,8 @@
 
 export interface Product {
   id: number;
+  /** 詳細頁網址用（`/products/{slug}`）。靜態備援資料 `src/data/products.ts` 沒有 slug */
+  slug?: string;
   name: string;
   nameEn: string;
   category: ProductCategory;
