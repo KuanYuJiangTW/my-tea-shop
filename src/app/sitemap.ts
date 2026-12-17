@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 import { getArticles } from "@/lib/articles";
 import { getExperienceTypes } from "@/lib/experiences";
+import { getProducts } from "@/lib/products";
 
 const baseUrl = process.env.NEXT_PUBLIC_BASE_URL ?? "https://taiwantea.store";
 
@@ -47,14 +48,20 @@ function localizedEntries(
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const now = new Date();
 
-  const [experiences, articles] = await Promise.all([
+  const [experiences, articles, products] = await Promise.all([
     getExperienceTypes(),
     getArticles(),
+    getProducts(),
   ]);
 
   return [
     ...STATIC_PAGES.flatMap(p =>
       localizedEntries(p.path, now, p.changeFrequency, p.priority),
+    ),
+    // 產品詳細頁：getProducts 只回上架中的茶，下架的自然不在 sitemap。
+    // 靜態備援資料（DB 讀不到時）沒有 slug，那時就不輸出，避免產生 404 網址
+    ...products.filter(p => p.slug).flatMap(p =>
+      localizedEntries(`/products/${p.slug}`, now, "weekly", 0.85),
     ),
     ...experiences.flatMap(exp =>
       localizedEntries(`/experiences/${exp.slug}`, now, "monthly", 0.8),

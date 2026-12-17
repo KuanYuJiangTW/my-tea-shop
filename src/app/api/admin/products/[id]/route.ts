@@ -3,6 +3,14 @@ import { revalidatePath } from "next/cache";
 import { supabase } from "@/lib/supabase";
 import { withAdminAuth } from "@/lib/admin-auth-guard";
 
+// 詳細頁是動態路由，revalidatePath("/products") 清不到 /products/[slug]，
+// 要用 "page" 類型一次清掉所有 slug（product-detail-pages design D1）
+function revalidateProductPages() {
+  revalidatePath("/products");
+  revalidatePath("/en/products");
+  revalidatePath("/products/[slug]", "page");
+}
+
 export const PATCH = withAdminAuth(async (req: NextRequest, ctx?: unknown) => {
   const { id } = await (ctx as { params: Promise<{ id: string }> }).params;
 
@@ -70,8 +78,8 @@ export const PATCH = withAdminAuth(async (req: NextRequest, ctx?: unknown) => {
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
 
-  // 任何儲存都立即清除產品頁快取
-  revalidatePath("/products");
+  // 任何儲存都立即清除產品頁快取（列表＋詳細頁，含英文）
+  revalidateProductPages();
 
   return NextResponse.json({ ok: true });
 }, "update_product");
@@ -88,6 +96,6 @@ export const DELETE = withAdminAuth(async (_req: NextRequest, ctx?: unknown) => 
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
 
-  revalidatePath("/products");
+  revalidateProductPages();
   return NextResponse.json({ ok: true });
 }, "delete_product");

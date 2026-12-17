@@ -792,6 +792,25 @@ the API may result in the temporary or permanent suspension」。次要因素是
 
 ### 還沒做的
 
+（已搬到最後一節）
+
+## 2026-12-17 茶葉來源文案修正＋產品詳細頁
+
+業主指示「先修文案再做產品頁」，中途要求「等等讓我做文案確認才能上架修改」——**對外文案先給業主看改前／改後，核准才改**。
+
+### 已完成
+- **文案來源修正**（分支 `fix/tea-sourcing-copy`，`2836359`）：業主核准「紅烏龍、四季春也是從我們家寄出，合作茶農可以」。搜尋摘要、OG、llms.txt、品牌價值卡不再把五款寫成全部自家茶園；英文刪 "No middlemen"。依據寫進 `docs/owner-source-quotes.md` §3A；`tea-sourcing-copy.test.ts` 7 條（反向驗證：退回舊文 6 條紅）
+- **產品詳細頁**（分支 `feat/product-detail-pages`，openspec `product-detail-pages`，從 backlog 搬回開工）：`/products/[slug]` 與 `/en`；來源標示依 `tea-process.ts`；購買區與商品卡共用 `buildVariants`；Product（每規格一個 Offer、依庫存 OutOfStock、≥3 則才有 aggregateRating、沒照片不輸出）＋BreadcrumbList；列表 ItemList、商品卡茶名、sitemap、llms.txt 都連到詳細頁；後台改商品清詳細頁快取。`/verify`：92 檔／1229 測試、tsc 0、lint 0 error、build 成功；`next start` 實測五款中英 200、下架與不存在 slug 404、合作茶農頁無「自家茶園」、未登入加入購物車導向登入、商品卡 375／1024 寬仍 632px
+
+### 還沒做的
+- **⚠️ 合併前要業主確認的對外文案**：`public/llms.txt` 產品區新增五行（各茶詳細頁連結＋自家茶園／合作茶農＋產地海拔）、詳細頁新介面字串 `messages/*.json` 的 `productDetail`（頁面路徑、產地、海拔、茶種、其他茶款、看製茶過程與茶葉來源）
+- **兩個分支都還沒開 PR（等業主開口）**：`fix/tea-sourcing-copy`（文案來源修正）→ `feat/product-detail-pages`（產品詳細頁，含前者的 commit）。合併後跑 `deploy-check`，並到 GSC 對五個產品頁「要求建立索引」
+- **copy-guardian 的文案後續待業主決定**：en 首頁 meta "every cup is one we made ourselves"、價值卡「不假他人之手」與合作茶農句打架、`opengraph-image.tsx:130`「自產自銷高山茶」、品牌故事「每一道工序都由我們一家三口親手把關」、`alishan-tea/page.tsx:55,103`、`experiences.ts:67`「烏龍等」；**en.json:107 "Three generations" 中文是「一家三口」，要問業主幾代人在做茶**
+- 紅烏龍、四季春**沒有商品照片**→ 詳細頁與列表都不輸出 Product 結構化資料、拿不到商品富摘要。業主補照片（後台上傳）後自動恢復
+- 四季春英文產地 DB 是 `Nantou , Mingjian`（逗號前多一格），詳細頁標題與卡片都會顯示；後台商品編輯即可改
+- 詳細頁**已登入加入購物車沒實跑**（沒有測試帳號）；行為由共用 `buildVariants` 與單元測試釘住，上線後業主用自己帳號試一次
+- 產品詳細頁內容很薄（中文介紹 46–50 字）。要補沖泡建議、採收季、適合誰——**都需要業主提供事實**，問到後另案接 Sanity product
+- `.claude/WORKLOG.md` 與 PR #39 分支（`fix/sitemap-revalidate-on-visibility`）的 11/07、12/17 兩節會衝突；`src/app/sitemap.ts` 兩邊也都有改（不同段落），合併時手動整併
 - **正式站已換上新版（13:46）**：攻略文與導覽頁中英 4 頁新文都在、舊文 0 處。從寫入（12:43）到出現**花了 57 分鐘**＝等的是 1 小時快取過期，不是 webhook 即時清——佐證下方「確認 Sanity webhook 設定」那項確實沒涵蓋 article／experience
 - 攻略文「停車怎麼停？」第 1 段改成「平日車子直接開到門口……（假日怎麼停，請看下面）」（業主同意，2026-09-27 13:16 寫入，讀回中英相符）；路況句改照業主原話（兩條路、進太興村路窄注意會車，PR #37）
 - **通用 FAQ「體驗地點在哪裡？如何前往？」改寫待業主核准**：定稿與腳本 `scripts/sanity-faq-transport.mjs`（空跑中英舊文相符）。改掉「轉乘當地接駁」（業主：沒有接駁）、「台162甲線」（縣道，改寫梅山／竹崎兩條路）、「現場停車方便」、「導航資訊」（確認信只有地址）
@@ -805,7 +824,6 @@ the API may result in the temporary or permanent suspension」。次要因素是
 - **確認 Sanity webhook 設定（PR #30 已合併，2026-09-24）**：程式碼改用 `SANITY_CACHE_TAG` 清快取，但 Sanity 端 hook 的 filter 要涵蓋 `article`／`experience`／`faq`、trigger 要含 create／update／delete，否則攻略文發布照樣要等 1 小時。檢查：`npm run check:sanity-hook`（需管理員權杖；Editor 權杖讀 hooks 會 401），或業主到 sanity.io/manage → API → Webhooks 看。
 - **2027 季前（約 7 月）換年**：攻略文標題、體驗 seoDescription、llms.txt 的「2026」與無人機公告日期；同時從 GSC 匯出全部查詢做長尾分析。業主規劃中的住宿開張時補住宿段（§2.9）。
 - **兩項事實還沒問到業主**，見 `docs/owner-source-quotes.md` §4：紅茶運費含不含在 800 內、llms.txt「賞鳥起點就是自家的茶居與停車場」。**確認前不可以寫進文案。**
-- 商品詳情頁仍不存在（`openspec/BACKLOG.md` 的 `product-detail-pages`，也是「認真補 AI 搜尋收錄」的前置）。
 - 清測試資料：訂單 `R2608-E59D`、`R2608-RHCJ` 與綠界測試信用卡那筆（`is_test` 可篩，但後台列表看得到）。
 - 零碎：Sanity FAQ 可補三條（帶長輩／推車、下雨、幾點到最好）；ChatWidget 被浮動條頂上去沒在真手機看過。
 - 5 個 openspec change 的去向待確認：`tea-process-multi-tea` 等 checker 複驗、`ai-search-seo` 等 Cloudflare 數據、`experience-open-class-request` 等上線實跑、`coupon-shipping-touchpoints` 等確認 `CRON_SECRET`、`experience-seasonal-ordering` 還在寫（3.3／3.4／4.4）。

@@ -73,11 +73,32 @@ export async function getFeaturedProducts(): Promise<Product[]> {
   return data.map(mapRow);
 }
 
+/**
+ * 詳細頁用：只回上架中的商品，找不到或已下架回 null（頁面據此回 404）。
+ * 已下架的商品不能有可進入的詳細頁——它不在列表、不在 sitemap，
+ * 留著一個能加入購物車的頁面等於繞過下架。
+ */
+export async function getProductBySlug(slug: string): Promise<Product | null> {
+  const { data, error } = await supabase
+    .from("products")
+    .select("*")
+    .eq("slug", slug)
+    .eq("is_active", true)
+    .maybeSingle();
+
+  if (error) {
+    console.error("讀取產品失敗:", error);
+    return null;
+  }
+  return data ? mapRow(data) : null;
+}
+
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-function mapRow(row: any): Product {
+export function mapRow(row: any): Product {
   const price = row.price as number;
   return {
     id:            row.id,
+    slug:          row.slug || undefined,
     name:          row.name,
     nameEn:        row.name_en,
     category:      row.category,

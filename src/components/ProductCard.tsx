@@ -8,72 +8,8 @@ import { useState, useCallback } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import ProductLightbox, { type LightboxPhoto } from "@/components/ProductLightbox";
 import { useTranslations, useLocale } from "next-intl";
-
-type VariantKey = "150g" | "75g" | "teabag";
-
-interface Variant {
-  key:      VariantKey;
-  label:    string;
-  hint:     string;
-  unit:     string;
-  price:    number;
-  weight:   string;
-  cartId:   number;
-  cartName: string;
-  stock?:   number;   // undefined = 不限；0 = 售完
-}
-
-interface VariantLabels {
-  loose: string;
-  teaBag: string;
-  teaBagHint: string;
-  unitServing: string;
-  unitBox: string;
-  teaBagSet: string;
-}
-
-function buildVariants(p: Product, labels: VariantLabels): Variant[] {
-  const variants: Variant[] = [
-    {
-      key:      "150g",
-      label:    "150g",
-      hint:     labels.loose,
-      unit:     labels.unitServing,
-      price:    p.price,
-      weight:   "150g",
-      cartId:   p.id,
-      cartName: p.name,
-      stock:    p.stockQuantity,
-    },
-  ];
-  if (p.price75g) {
-    variants.push({
-      key:      "75g",
-      label:    "75g",
-      hint:     labels.loose,
-      unit:     labels.unitServing,
-      price:    p.price75g,
-      weight:   "75g",
-      cartId:   p.id + 10000,
-      cartName: p.name,
-      stock:    p.stock75g,
-    });
-  }
-  if (p.priceTeaBag) {
-    variants.push({
-      key:      "teabag",
-      label:    labels.teaBag,
-      hint:     labels.teaBagHint,
-      unit:     labels.unitBox,
-      price:    p.priceTeaBag,
-      weight:   "15包 × 3g",
-      cartId:   p.id + 20000,
-      cartName: `${p.name} ${labels.teaBagSet}`,
-      stock:    p.stockTeaBag,
-    });
-  }
-  return variants;
-}
+import Link from "next/link";
+import { buildVariants, type VariantKey } from "@/lib/product-variants";
 
 export default function ProductCard({ product }: { product: Product }) {
   const t             = useTranslations("products");
@@ -224,8 +160,16 @@ export default function ProductCard({ product }: { product: Product }) {
           </div>
 
           {/* 茶名 */}
+          {/* 茶名連到詳細頁（product-detail-pages D6）。只包文字、不加任何間距或元素，
+              卡片高度維持 632px。靜態備援資料沒有 slug 時退回純文字 */}
           <h3 className={`font-serif text-xl font-semibold mb-1 group-hover:text-tea-green-ink transition-colors leading-snug ${allSoldOut ? "text-tea-text/50" : "text-tea-text"}`}>
-            {isEn ? product.nameEn : product.name}
+            {product.slug ? (
+              <Link href={`${isEn ? "/en" : ""}/products/${product.slug}`} className="hover:underline underline-offset-4">
+                {isEn ? product.nameEn : product.name}
+              </Link>
+            ) : (
+              isEn ? product.nameEn : product.name
+            )}
           </h3>
           <p className="text-caption text-tea-text-muted italic mb-2">{isEn ? product.name : product.nameEn}</p>
 

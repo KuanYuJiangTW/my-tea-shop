@@ -246,6 +246,14 @@
     "imageAltSecond": "{name}, second photo",
     "zoomLabel": "View larger image of {name}"
   },
+  "productDetail": {
+    "breadcrumb": "Breadcrumb",
+    "origin": "Origin",
+    "altitude": "Altitude",
+    "type": "Type",
+    "moreTeas": "Other teas",
+    "processLink": "See the tea process and where each tea comes from"
+  },
   "experiences": {
     "pageTitle": "Tea Experiences",
     "sectionLabel": "Experience",

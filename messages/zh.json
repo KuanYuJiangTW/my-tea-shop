@@ -246,6 +246,14 @@
     "imageAltSecond": "{name} 第二張",
     "zoomLabel": "放大查看 {name}"
   },
+  "productDetail": {
+    "breadcrumb": "頁面路徑",
+    "origin": "產地",
+    "altitude": "海拔",
+    "type": "茶種",
+    "moreTeas": "其他茶款",
+    "processLink": "看製茶過程與茶葉來源"
+  },
   "experiences": {
     "pageTitle": "茶山體驗",
     "sectionLabel": "Experience",
