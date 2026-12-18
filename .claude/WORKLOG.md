@@ -844,11 +844,21 @@ the API may result in the temporary or permanent suspension」。次要因素是
 - **PR #39 合併上線**（`90ddafa`）：正式站 sitemap 與 DB 一致——上架的 6 個體驗都在（含 `cattle-egret-tour`）、下架的 `egret-half-day` 不在、產品頁 10 個；部署後重新產生（`Age` 105 秒），1 小時保底更新生效
 - **deploy-check 偶爾跑完不結束**：只檢查狀態碼的項目沒取消 response body，連線要等伺服器斷線才釋放（修前 7 次卡 1 次滿 90 秒）。改成取消 body 後 8 次都在印完 1 毫秒內結束；失敗時 exit 1、`--expect`、404 路徑都驗過
 
+## 2026-12-18 內容策略寫進 repo：茶知識＋阿里山旅遊攻略＋茶山行程
+
+業主目標：讓找茶葉、找阿里山與台灣旅遊的人找到網站，讀完攻略因為信任而買茶、訂體驗；之後再加阿里山／梅山行程（承接 10/14 構想）。業主要求把對話裡的建議寫進 repo。
+
+### 已完成
+- **`docs/content-strategy.md`**（狀態：建議，題目與做法未逐項核准）：現況數據、10/14 只存在對話裡的關鍵字粗估（首次進 repo）、兩個攻略區（`/tea-guide` 保留＋新增旅遊區）、依 A／B／C 排序的攻略文清單（12/17 待建頁面 ③–⑧ 已併入）、茶山行程（拆開賣、用攻略文測需求、先修詢問管道）、寫作規範、業主待答 Q1–Q9、未查證清單
+- **`openspec/BACKLOG.md`** 登記 #5 `article-content-upgrade`（PortableText、文末推薦茶葉、分類＋旅遊區）、#6 `tea-mountain-tours`、#7 `contact-inquiry-persistence`
+- 只動文件：沒改程式、沒寫 Sanity
+
 ### 還沒做的
+- **內容策略的業主待答 Q1–Q9**（`docs/content-strategy.md` §9）：**Q1 沖泡參數最先問**——卡住所有沖泡文、茶款比較與產品頁補內容。答案原話寫進 `owner-source-quotes.md`，策略檔只改狀態
 - **copy-guardian 的文案後續待業主決定**：en 首頁 meta "every cup is one we made ourselves"、價值卡「不假他人之手」與合作茶農句打架、`opengraph-image.tsx:130`「自產自銷高山茶」、品牌故事「每一道工序都由我們一家三口親手把關」、`alishan-tea/page.tsx:55,103`、`experiences.ts:67`「烏龍等」；**en.json:107 "Three generations" 中文是「一家三口」，要問業主幾代人在做茶**
 - 紅烏龍、四季春**沒有商品照片**→ 詳細頁與列表都不輸出 Product 結構化資料、拿不到商品富摘要。業主補照片（後台上傳）後自動恢復
 - 產品詳細頁內容很薄（中文介紹 46–50 字）。要補沖泡建議、採收季、適合誰——**都需要業主提供事實**，問到後另案接 Sanity product
-- **鳥季後拉茶本業**（12/17 待建清單）：~~來源文案~~、~~產品詳細頁~~ 已上線（PR #40）→ 補紅烏龍／四季春產品照 → 年節送禮頁（春節 2/6，最晚 1 月上旬上線）→ 體驗頁標題加「體驗＋嘉義梅山」、`/experiences` 補 ItemList → 茶知識文章與英文頁
+- **鳥季後拉茶本業**（順序與題目照 `docs/content-strategy.md`）：~~來源文案~~、~~產品詳細頁~~ 已上線（PR #40）→ 補紅烏龍／四季春產品照 → 年節送禮頁（春節 2/6，最晚 1 月上旬上線）→ 文章系統升級（BACKLOG #5）＋第一批 A 級茶文章 → 體驗頁標題加「體驗＋嘉義梅山」、`/experiences` 補 ItemList → 旅遊區與英文專屬文章
 - **GA4 補量測**：送出購買／預約事件、排除 `/admin` 流量，才能知道新客訂單從哪裡來；Bing Webmaster 仍要業主登入
 - **`llms.txt` 的體驗清單是寫死的**，上下架不會跟著變（11/07 下架導覽時就落後過）。BACKLOG #3（`llms-txt-from-db`）：改成依資料庫產生，或每次上下架手動同步（`deploy-check` 會比對 llms.txt，要一起改）
 - 後台既有的「季節中」綠色標籤，白字放在 `tea-green` 上對比只有 3.05，沒有修
