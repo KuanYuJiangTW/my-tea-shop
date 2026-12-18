@@ -59,6 +59,7 @@ export const EXPERIENCE_BY_SLUG_QUERY = `
 export const ALL_ARTICLES_QUERY = `
   *[_type == "article" && defined(slug.current)] | order(publishedAt desc) {
     "slug": slug.current,
+    category,
     title,
     titleEn,
     excerpt,
@@ -74,6 +75,7 @@ export const ALL_ARTICLES_QUERY = `
 export const ARTICLE_BY_SLUG_QUERY = `
   *[_type == "article" && slug.current == $slug][0] {
     "slug": slug.current,
+    category,
     title,
     titleEn,
     excerpt,
@@ -89,9 +91,15 @@ export const ARTICLE_BY_SLUG_QUERY = `
       _key,
       heading,
       headingEn,
+      // rich text 裡的圖片要展開成網址與尺寸，next/image 才排得出版面（design D2）。
+      // 用 defined(asset) 認圖片而不是比對型別：webhook-coverage 測試會把查詢裡所有
+      // 型別比對當成「本站查的文件型別」，圖片區塊不是文件
+      body[]{ ..., defined(asset) => { "url": asset->url, "width": asset->metadata.dimensions.width, "height": asset->metadata.dimensions.height } },
+      bodyEn[]{ ..., defined(asset) => { "url": asset->url, "width": asset->metadata.dimensions.width, "height": asset->metadata.dimensions.height } },
       paragraphs,
       paragraphsEn
     },
+    relatedProducts,
     "relatedExperiences": relatedExperiences[]->{
       "slug": slug.current,
       name,
@@ -108,6 +116,7 @@ export const ARTICLES_FOR_EXPERIENCE_QUERY = `
   *[_type == "article" && count(relatedExperiences[@->slug.current == $slug]) > 0]
     | order(publishedAt desc) {
       "slug": slug.current,
+      category,
       title,
       titleEn,
       excerpt,

@@ -14,12 +14,14 @@ const SANITY_PATHS = [
   "/process",
   "/faq",
   "/tea-guide",       // 列表頁：先前漏掉，ALL_ARTICLES_QUERY 常常是由它寫進快取的
+  "/travel",          // 旅遊攻略列表（article-content-upgrade D11）
   "/sitemap.xml",
 ] as const;
 
 const SANITY_DYNAMIC_PATHS = [
   "/experiences/[slug]",
   "/tea-guide/[slug]",
+  "/travel/[slug]",
 ] as const;
 
 export async function POST(req: NextRequest) {
