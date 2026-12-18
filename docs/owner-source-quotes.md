@@ -415,7 +415,7 @@ repo：照片說明、體驗備援注意事項、llms.txt。三種方案引言�
 | 項目 | 狀況 | 影響 |
 |---|---|---|
 | 紅茶體驗的**運費含不含在 800 元裡** | 2026-08-25 沒問到，文案也沒提 | 客人會當作含在內。若實際另計要補一句 |
-| 網站多處寫蜜香紅茶的蜜香**全部**來自小綠葉蟬叮咬 | 2026-12-19 業主更正（§3A.4）。repo 內文案已在分支 `fix/honey-black-tea-copy` 改好（未合併）；**資料庫商品描述仍是舊的**（`supabase/fix_honey_black_tea_description.sql` 待業主同意後執行）；Sanity 文章未查。原清單：`src/data/products.ts` 商品描述、`messages/*.json` 製茶過程頁（採摘步驟、發酵步驟、craftNote）、`src/app/alishan-tea/page.tsx` zh/en；`tea-process.test.ts` 與 `openspec/changes/tea-process-multi-tea` 的規格把「小綠葉蟬是必要條件」釘成正確；資料庫的商品描述也要查 | 不實的產品宣稱；改之前要問業主焙火批次的採摘與製程是否不同 |
+| 網站多處寫蜜香紅茶的蜜香**全部**來自小綠葉蟬叮咬 | 2026-12-19 業主更正（§3A.4）。repo 內文案已在分支 `fix/honey-black-tea-copy` 改好（未合併）；資料庫商品描述 2026-12-19 業主已從後台改成新版（正式站中英文商品頁、商品列表已驗證顯示新說明）；Sanity 2026-12-19 查過 17 份文件（含草稿），沒有蜜香來源的說法。原清單：`src/data/products.ts` 商品描述、`messages/*.json` 製茶過程頁（採摘步驟、發酵步驟、craftNote）、`src/app/alishan-tea/page.tsx` zh/en；`tea-process.test.ts` 與 `openspec/changes/tea-process-multi-tea` 的規格把「小綠葉蟬是必要條件」釘成正確；資料庫的商品描述也要查 | 不實的產品宣稱；改之前要問業主焙火批次的採摘與製程是否不同 |
 | `public/llms.txt` 寫「賞鳥的起點就是**自家的**茶居與停車場」 | 2026-08-31 標記待確認，未動 | 與 §2.1／§2.2 的歸屬更正恐有牴觸 |
 
 ---
