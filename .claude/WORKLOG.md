@@ -877,7 +877,7 @@ the API may result in the temporary or permanent suspension」。次要因素是
 - 零碎：Sanity FAQ 可補三條（帶長輩／推車、下雨、幾點到最好）；ChatWidget 被浮動條頂上去沒在真手機看過。
 - 5 個 openspec change 的去向待確認：`tea-process-multi-tea` 等 checker 複驗、`ai-search-seo` 等 Cloudflare 數據、`experience-open-class-request` 等上線實跑、`coupon-shipping-touchpoints` 等確認 `CRON_SECRET`、`experience-seasonal-ordering` 還在寫（3.3／3.4／4.4）。
 - 四份 agent 記憶仍是「種子」，尚未經實際使用累積；Vercel MCP 尚未安裝。
-- **沖泡攻略**（`docs/brewing-guide-draft.md` 第 2 版，分支 `docs/brewing-guide`）：業主 12-19 已答大部分（原話 `owner-source-quotes.md` §3B），**還差 5 題**見草稿第三節 A（金萱海拔、三款泡數、冷泡時數與撈葉、馬克杯、要不要寫老師名字）；文章有表格，要等 `feat/article-content-upgrade` 合併上線才能寫進 Sanity
+- **沖泡攻略**（`docs/brewing-guide-draft.md` 第 2 版，分支 `docs/brewing-guide`）：業主 12-19 兩輪已答泡數、冷泡、金萱海拔、老師名字（原話 `owner-source-quotes.md` §3B）；比對業主附的 Google 截圖後，**還有 6 項要業主決定**，見草稿第三節 A（溫潤泡、馬克杯茶量、保溫瓶、冷泡咖啡因、六款茶水溫、秤一匙茶）；文章有表格，要等 `feat/article-content-upgrade` 合併上線才能寫進 Sanity
 - **沖泡攻略之後再補（業主 12-19 交代要提醒）**：實拍照片（每款乾茶／茶湯／葉底、冷泡瓶、馬克杯加濾網）、英文版、建議用什麼水、茶葉保存、一次泡一大壺的泡法、蜜香紅茶奶茶做法
 
 > 已結案移除：「業主要跑 `supabase/add_bird_report.sql`」——2026-09-23 正式站攻略文已顯示 9/22 的鳥況回報，表已建立、功能在跑。
