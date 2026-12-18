@@ -384,10 +384,42 @@ describe("店主校對過的工藝取捨事實", () => {
     }
   });
 
-  it("蜜香紅茶文案須說明小綠葉蟬是必要條件，且其他病蟲害照常防治", () => {
+  it("蜜香紅茶：天然蜜香來自小綠葉蟬，其他病蟲害照常防治", () => {
     expect(craft(zh).black).toMatch(/小綠葉蟬/);
     expect(craft(zh).black).toMatch(/其他病蟲害/);
     expect(teaStep(zh, "black", "pick").desc).toMatch(/其他病蟲害/);
+  });
+
+  it("蜜香紅茶：不得寫成每一批都經小綠葉蟬叮咬——叮咬批次較少，其餘靠焙火", () => {
+    // 2026-12-19 店主更正（docs/owner-source-quotes.md §3A.4）：不是每批都被叮咬，
+    // 沒被叮咬的批次靠焙火帶出蜜糖香與糖香；兩種批次的採摘、製程相同，出貨前都會焙火。
+    // 舊文案把叮咬寫成每一批的採摘條件，是不實的產品宣稱，不得復發。
+    const universalZh = /要等小綠葉蟬|沒有著蜒就做不出蜜香|是必要條件|因小綠葉蟬自然叮咬而帶出/;
+    const universalEn =
+      /must first have been bitten|no bite, no honey|a requirement rather than|due to the natural bites/i;
+    const blackTexts = (loc: Record<string, unknown>) => [
+      craft(loc).black,
+      teaStep(loc, "black", "pick").desc,
+      teaStep(loc, "black", "pick").detail,
+      teaStep(loc, "black", "ferment").desc,
+      teaStep(loc, "black", "ferment").detail,
+    ];
+    for (const text of blackTexts(zh)) expect(text).not.toMatch(universalZh);
+    for (const text of blackTexts(en)) expect(text).not.toMatch(universalEn);
+
+    // 雙向：要說清楚不是每一批都有，以及其餘批次靠焙火
+    expect(craft(zh).black).toMatch(/不是每一批/);
+    expect(craft(zh).black).toMatch(/焙火/);
+    expect(craft(en).black).toMatch(/not every batch/i);
+    expect(craft(en).black).toMatch(/roast/i);
+
+    // 商品靜態資料與阿里山茶頁也不得用全稱說法
+    const honey = products.find((p) => p.name === "蜜香紅茶");
+    expect(honey).toBeDefined();
+    expect(honey?.description).not.toMatch(universalZh);
+    const alishan = readFileSync(join(process.cwd(), "src/app/alishan-tea/page.tsx"), "utf-8");
+    expect(alishan).not.toMatch(/因小綠葉蟬著涎而有/);
+    expect(alishan).not.toMatch(/honey aroma from leafhopper-bitten leaves/i);
   });
 
   it("金萱：轉成奶油味的是中焙，不是淺焙", () => {

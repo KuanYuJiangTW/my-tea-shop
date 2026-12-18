@@ -58,7 +58,7 @@ const CONTENT = {
       {
         heading: "阿里山高山茶為什麼好喝？",
         paragraphs: [
-          "高海拔的低溫與雲霧讓茶樹生長緩慢，葉片累積更多果膠質與茶胺酸，茶湯因此甘甜滑順、苦澀感低。霧抉茶的阿里山高山烏龍帶蘭花清香、金萱有自然奶香、蜜香紅茶則因小綠葉蟬著涎而有獨特蜜韻——三種風味，都是這片山林的味道。",
+          "高海拔的低溫與雲霧讓茶樹生長緩慢，葉片累積更多果膠質與茶胺酸，茶湯因此甘甜滑順、苦澀感低。霧抉茶的阿里山高山烏龍帶蘭花清香、金萱有自然奶香、蜜香紅茶則有蜜糖般的甜韻——三種風味，都是這片山林的味道。",
         ],
       },
       {
@@ -106,7 +106,7 @@ const CONTENT = {
       {
         heading: "Why does Alishan high mountain tea taste so good?",
         paragraphs: [
-          "Cool temperatures and persistent fog slow the tea trees' growth, letting leaves accumulate more pectin and theanine. The result is a smooth, naturally sweet liquor with little bitterness. Our Alishan High Mountain Oolong carries an orchid-like fragrance, Jin Xuan offers a natural milky note, and our Honey Black Tea gains its signature honey aroma from leafhopper-bitten leaves — three flavors, all from this mountain.",
+          "Cool temperatures and persistent fog slow the tea trees' growth, letting leaves accumulate more pectin and theanine. The result is a smooth, naturally sweet liquor with little bitterness. Our Alishan High Mountain Oolong carries an orchid-like fragrance, Jin Xuan offers a natural milky note, and our Honey Black Tea has a honeyed sweetness — three flavors, all from this mountain.",
         ],
       },
       {

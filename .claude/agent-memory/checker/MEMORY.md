@@ -22,4 +22,12 @@
 - 2026-11-07 後台 API 測試常把 `withAdminAuth` mock 成 identity（如 `admin-experience-active.test.ts`）→ 那份測試**證明不了** 401 與 audit action 字串；401 只能靠 `route-auth-coverage.test.ts`（靜態掃描有包 guard），audit 的 action 值無自動測試，驗 spec 的「401／稽核」Scenario 要標「僅靜態涵蓋」。
 - 2026-11-07 `npx tsc --noEmit | tail` 的 `$?` 是 tail 的 exit code，不是 tsc 的；看輸出是否為空才準。
 - 2026-12-17 想核對 DB 的 products 實際資料：用 `.env.local` 的 anon key 打 REST 會回 `[]`（RLS 擋），驗不到；llms.txt／slug 與 DB 一致與否只能標「靜態比對（`src/data/products.ts`＋實作者 next start 紀錄）」，不要硬說已驗。
+- 2026-12-18 本機 `python` 是 WindowsApps 空殼（exit 49、無輸出），腳本一律用 `node`。驗「有沒有照抄某來源」：把來源逐字存成 txt，去標點後用 node 做最長共同子字串（逐行掃草稿，印 ≥7 字者），比肉眼可靠。
+- 2026-12-18 驗內容草稿的「⚠ 標記齊全」：同一個數字在總表、各段落、研究節三處常標得不一致（表格漏標、段落有標；或推論數字沒標）；要逐數字三處對照，不能只看有沒有 ⚠。
+- 2026-12-18 驗草稿「來源編號↔網址表」：node 抽出表格每列網址，`includes` 比對筆記全文即可；但**行內提到卻沒編號的數字**（如「網友」「另一篇」）要另外人工找。
+- 2026-12-19 驗「業主原話逐字」：把對話原話用 `<<'EOF'` heredoc 存成 base.txt，node 取文件中 `> ` 開頭的引文行做 `includes` 精確比對（兩個方向都比，抓多出／缺漏）；比肉眼可靠。
 - 2026-12-17 驗「搬出共用函式、邏輯不變」：`diff <(git show HEAD:舊檔 | sed -n 範圍) <(sed -n 範圍 新檔)`，只剩 `export` 差異即逐行等價。
+- 2026-12-19 docs/*.md 是 CRLF：逐行比對引文時 `line.slice(2)===原話` 會因行尾 `\r` 全部誤判不同；改用 `text.includes(原話)`，或先 `replace(/\r/g,'')`。
+- 2026-12-19 驗「來源編號↔網址」：node 抽草稿表格 `| S\d+ | URL |`，逐個 `includes` 於研究筆記全文＋前輪筆記資料夾；筆記內編號（T1…）與草稿編號（S27…）不同，要靠 URL 對，不靠編號。
+- 2026-12-19 實作者在既有 markdown 表格「後面」追加列時，常夾著原本的空行→新列脫離表格、渲染壞掉（`owner-source-quotes.md` §3B.6 發生過）。驗「表內新增列」要 `sed -n` 看表尾前後有無空行，不能只看列內容對不對。
+- 2026-12-19 同一行狀態句在 WORKLOG 被局部更新時，括號裡的版本號（「第 2 版」）常忘了跟著改；驗狀態行要整句讀、核對前後版本號一致。
