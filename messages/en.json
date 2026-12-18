@@ -1035,8 +1035,8 @@
       },
       "ferment": {
         "name": "Oxidation",
-        "desc": "After rolling breaks the cell walls, the leaves are left to oxidise fully on their own. This stage belongs to the black teas: with no fixation to stop it, oxidation runs to completion, catechins convert, the liquor turns red and the honey note emerges.",
-        "detail": "How we judge it: leaf colour shifting from green to red-brown and the aroma turning from green to honeyed. That is the only instrument panel we have here."
+        "desc": "After rolling breaks the cell walls, the leaves are left to oxidise fully on their own. This stage belongs to the black teas: with no fixation to stop it, oxidation runs to completion, catechins convert, the liquor turns red and a sweet note emerges.",
+        "detail": "How we judge it: leaf colour shifting from green to red-brown and the aroma turning from green to sweet. That is the only instrument panel we have here."
       },
       "dryFirst": {
         "name": "First Drying",
@@ -1093,8 +1093,8 @@
       },
       "black": {
         "pick": {
-          "desc": "Honey black tea is plucked under a stricter condition than the others: the leaves must first have been bitten by the tea green leafhopper. The bush responds with a defence reaction, and that is where the honey note comes from — so here the leafhopper is a requirement rather than a problem, while other pests and diseases are still managed as usual.",
-          "detail": "How we judge it: whether the leaves show signs of leafhopper bite. No bite, no honey note."
+          "desc": "What makes honey black tea special is the tea green leafhopper: when the leaves have been bitten, the bush mounts a defence reaction, and processing turns that into a natural honey note — so here the leafhopper is more than a pest, while other pests and diseases are still managed as usual. Bitten batches are fewer, so not every batch has them; bitten or not, every batch is plucked the same way.",
+          "detail": "How we judge it: whether the leaves show signs of leafhopper bite. Bitten batches carry a natural honey note; the others get a honeyed, sugary sweetness from the roast before shipping."
         },
         "shake": {
           "desc": "The decisive step for this black tea. The maker tumbles the leaves so their edges bruise against one another, and oxidation starts at those breaks — the enzymes wake up, and the floral and fruity notes that belong to this tea begin to form. Toss lightly and the oxidation stays light; toss hard and it runs deep. Whether this black tea ends up delicate or full-bodied is settled right here."
@@ -1107,8 +1107,8 @@
           "detail": "How we judge it: rolled until the cells are thoroughly broken and the juices show, or oxidation will not run to completion."
         },
         "ferment": {
-          "desc": "After rolling, the leaves rest and oxidise fully — the heart of this tea. The honey note earned from the leafhopper bite is released here and the liquor turns bright red. Once oxidation is done it goes back to the oolong press and cloth ball rolling, which is why this is a ball-rolled black tea: two traditions joined end to end.",
-          "detail": "How we judge it: stopped when the leaf turns red-brown and the honey note is unmistakable."
+          "desc": "After rolling, the leaves rest and oxidise fully — the heart of this tea. In batches bitten by the leafhopper, this is where the honey note is released; the liquor turns bright red. Once oxidation is done it goes back to the oolong press and cloth ball rolling, which is why this is a ball-rolled black tea: two traditions joined end to end.",
+          "detail": "How we judge it: stopped when the leaf turns red-brown; in bitten batches the honey note also shows clearly at this point."
         }
       },
       "redOolong": {
@@ -1200,7 +1200,7 @@
       "oolong": "There are more variables at altitude, so oolong depends more on craft — get the technique right and the quality holds steady. Our processing facility is not beside the tea garden but in a spot with plenty of sun, which makes sun withering straightforward. As for flavour, the weather shifts it a little from year to year: close, but genuinely not identical.",
       "jinxuan": "Jin Xuan is only ever lightly roasted — a light roast does not remove the milky note. It takes a medium roast to turn it buttery, and that is not a loss, just a change of form; only a heavy roast buries it under the roast character.",
       "sijichun": "Four Seasons is affordable for two structural reasons, chiefly machine harvesting — it costs far less than picking by hand — combined with an early-budding cultivar that can be picked several times a year. That is a difference in cost structure, not a compromise on quality. Songboling is Taiwan's main Four Seasons region, and this tea is made there.",
-      "black": "Made as an oolong on day one, as a black tea on day two, then returned to the oolong press and cloth ball rolling — it is two traditions joined together. The honey note comes from the bush's defence response to leafhopper bites, so what this tea needs is for the leafhoppers to stay; other pests and diseases are still managed as usual.",
+      "black": "Made as an oolong on day one, as a black tea on day two, then returned to the oolong press and cloth ball rolling — it is two traditions joined together. The natural honey note comes from the bush's defence response to leafhopper bites, so this tea wants the leafhoppers to stay; other pests and diseases are still managed as usual. Bitten batches are fewer, so not every batch carries that natural honey note; batches without bites get a honeyed, sugary sweetness from the roast. Both are plucked and processed the same way, and both are roasted before shipping.",
       "redOolong": "It is still fixed after heavy oxidation, and that is the line between it and a black tea — oxidation is paused rather than finished, keeping the oolong sweetness. Luye is where red oolong originated, and this tea is made there.",
       "roastTitle": "Why Roasting Happens at Home",
       "roastNote": "Primary processing at the factory, refining back home on a cabinet roaster — this is how the division between primary and refined processing actually works in Taiwan. Roasting is a trade: you gain sweetness, body and consistency, and if you push too far you lose the floral top notes and the freshness. Admitting that cost is more honest than calling it 'carefully roasted'."

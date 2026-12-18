@@ -34,7 +34,7 @@ export const products: Product[] = [
     price: 400,
     weight: "150g",
     description:
-      "因小綠葉蟬自然叮咬而帶出天然蜜香，茶湯呈琥珀紅色，蜜甜香氣濃郁芬芳，滋味醇厚圓潤，回甘持久。",
+      "揉成球形的蜜香紅茶。依批次不同，有的以焙火帶出蜜糖香與糖香，有的使用小綠葉蟬叮咬過的茶菁、帶天然蜜香。茶湯呈琥珀紅色，滋味醇厚圓潤，回甘持久。",
     descriptionEn: "",
     color: "from-amber-200 to-orange-300",
     featured: true,
