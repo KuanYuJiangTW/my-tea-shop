@@ -27,6 +27,8 @@
 - 2026-12-18 驗草稿「來源編號↔網址表」：node 抽出表格每列網址，`includes` 比對筆記全文即可；但**行內提到卻沒編號的數字**（如「網友」「另一篇」）要另外人工找。
 - 2026-12-19 驗「業主原話逐字」：把對話原話用 `<<'EOF'` heredoc 存成 base.txt，node 取文件中 `> ` 開頭的引文行做 `includes` 精確比對（兩個方向都比，抓多出／缺漏）；比肉眼可靠。
 - 2026-12-17 驗「搬出共用函式、邏輯不變」：`diff <(git show HEAD:舊檔 | sed -n 範圍) <(sed -n 範圍 新檔)`，只剩 `export` 差異即逐行等價。
+- 2026-12-18 用別人留的 build log／正在跑的 `next start` 當證據前，先 `find src messages -newer <log> -type f` 看有沒有原始檔比 log 新；有就標「build 證據早於該檔修改」（時間戳比對是最快的新鮮度檢查）。
+- 2026-12-18 比對本機與正式站頁面：自寫 node fetch 腳本抽 `<article>` 文字／href／ld+json（本機網址換成正式網址），放 scratchpad；Git Bash 的 curl 會把 `/path` 當 Windows 路徑展開，只影響 `-w` 印出的標籤，不影響請求。
 - 2026-12-19 docs/*.md 是 CRLF：逐行比對引文時 `line.slice(2)===原話` 會因行尾 `\r` 全部誤判不同；改用 `text.includes(原話)`，或先 `replace(/\r/g,'')`。
 - 2026-12-19 驗「來源編號↔網址」：node 抽草稿表格 `| S\d+ | URL |`，逐個 `includes` 於研究筆記全文＋前輪筆記資料夾；筆記內編號（T1…）與草稿編號（S27…）不同，要靠 URL 對，不靠編號。
 - 2026-12-19 實作者在既有 markdown 表格「後面」追加列時，常夾著原本的空行→新列脫離表格、渲染壞掉（`owner-source-quotes.md` §3B.6 發生過）。驗「表內新增列」要 `sed -n` 看表尾前後有無空行，不能只看列內容對不對。

@@ -21,7 +21,9 @@ export default function SiteChrome({ children }: { children: React.ReactNode }) 
   // 資訊型查詢），來的人要的是「幾點來、停哪裡、有沒有洗手間」，第一眼卻先吃到
   // 一條「註冊送 NT$50 購物金」——訊號變成「這是賣茶的網站」而不是「這裡有你要的答案」，
   // 而且它佔掉手機最貴的 70px 首屏。想買茶的人自己會逛到商店頁，那裡公告條照掛。
-  const isTeaGuide = pathname.startsWith("/tea-guide") || pathname.startsWith("/en/tea-guide");
+  // 旅遊攻略（/travel）也是同一種流量，一起算
+  const isTeaGuide = ["/tea-guide", "/en/tea-guide", "/travel", "/en/travel"]
+    .some(prefix => pathname === prefix || pathname.startsWith(`${prefix}/`));
 
   return (
     <>

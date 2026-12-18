@@ -62,7 +62,8 @@ describe("版面順序", () => {
     // 體驗頁：讀者已經在看這款要不要訂，只需要知道開去哪
     expect(page()).toContain("<VisitDirections compact />");
     // 攻略文：讀者在規劃行程，需要車程表與完整路況
-    const article = read("src/app/tea-guide/[slug]/page.tsx");
+    // 詳細頁內容 2026-12-18 抽成共用元件（/tea-guide 與 /travel 共用）
+    const article = read("src/components/article/ArticleDetail.tsx");
     expect(article).toContain("<VisitDirections />");
     expect(article).not.toContain("<VisitDirections compact");
   });

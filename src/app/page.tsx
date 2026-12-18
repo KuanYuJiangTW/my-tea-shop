@@ -9,6 +9,7 @@ import TrustRow from "@/components/TrustRow";
 import { getFeaturedProducts } from "@/lib/products";
 import { getExperienceTypes, getExperienceContents } from "@/lib/experiences";
 import { getArticlesForExperience } from "@/lib/articles";
+import { articlePath } from "@/lib/article-paths";
 import { currentWindow, taipeiToday } from "@/lib/experience-ordering";
 import SeasonBadge from "@/components/SeasonBadge";
 import { getTranslations, getLocale } from "next-intl/server";
@@ -307,7 +308,7 @@ export default async function HomePage() {
               <div className="flex flex-wrap gap-3 shrink-0">
                 {seasonalGuide && (
                   <Link
-                    href={lp(`/tea-guide/${seasonalGuide.slug}`)}
+                    href={lp(articlePath(seasonalGuide))}
                     className="border-2 border-tea-green-ink text-tea-green-ink hover:bg-tea-green-ink hover:text-white px-6 py-3 rounded-pill font-medium transition-colors duration-base ease-standard"
                   >
                     {t("seasonal.guideBtn")}

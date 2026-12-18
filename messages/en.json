@@ -2078,6 +2078,19 @@
     "videoPlay": "Play video",
     "videoPause": "Pause video",
     "ctaCall": "Call us {phone}",
-    "ctaCallNote": "Someone answers 08:00–22:00 daily — the same family who wrote this guide."
+    "ctaCallNote": "Someone answers 08:00–22:00 daily — the same family who wrote this guide.",
+    "productsTitle": "Teas mentioned in this guide",
+    "productsCta": "View this tea"
+  },
+  "travelGuide": {
+    "label": "CHIAYI TRAVEL",
+    "breadcrumb": "Chiayi Travel",
+    "pageTitle": "Chiayi Travel",
+    "pageTagline": "Local notes on Chiayi from a tea-farming family in Taixing, Meishan: what to eat, what to see and how to plan your days. Starting in Alishan and Meishan, and over time reaching the city and the coast.",
+    "empty": "Travel guides are on the way.",
+    "meta": {
+      "title": "Chiayi, Taiwan Travel Guide: What to Eat, See and Do",
+      "description": "Not sure what to eat or do in Chiayi, Taiwan? Local recommendations from a tea-farming family in Taixing, Meishan: sights, food, getting around and itineraries, starting with Alishan and Meishan."
+    }
   }
 }

@@ -165,6 +165,18 @@
 - 規則：Node 的 `fetch` 拿到 response 後，**不需要內容就 `await res.body?.cancel()`**，不要放著等 GC。腳本只在失敗路徑呼叫 `process.exit(1)` 時，成功路徑的資源洩漏會被藏起來——驗「會不會自己結束」要測**全過**的情況，而且要連跑多次
 - 去處：暫存於此（修正與說明寫在 `check-live.mjs` 的 `discard`）
 
+## 2026-12-18 `npm install` 一個已經是間接相依的套件，npm 順手升了版、還刪掉 lockfile 的 `@swc/helpers@0.5.23`
+- 情境：文章系統升級要把 `@portabletext/react`（Sanity 帶進來的 6.0.3）列成直接相依，跑 `npm install @portabletext/react@^6.0.3`
+- 代價：npm 解析成 6.2.0（連 Sanity Studio 用的那份一起升），並刪掉 `node_modules/next-intl/node_modules/@swc/helpers` 那筆——正是 2026-07-05 `npm ci` 壞掉時缺的那筆。差點把無關的升版和 `npm ci` 回歸一起提交
+- 規則：要把**已在 lockfile 裡**的間接相依改成直接相依時，不要跑 `npm install <pkg>`；手動在 `package.json` 與 `package-lock.json` 的 `packages[""].dependencies` 各加一行（版本範圍涵蓋現有版本），再跑 `npm ci --dry-run` 確認同步、`npm ci` 讓本機 node_modules 回到 lockfile。提交前 `git diff --stat package-lock.json` 應該只有 +1 行
+- 去處：暫存於此
+
+## 2026-12-18 新增的 `[slug]` 路由 `generateStaticParams` 回空陣列，整區 500，單元測試與 build 都是綠的
+- 情境：新增 `/travel/[slug]`，照抄 `/tea-guide/[slug]` 的 `generateStaticParams`。旅遊區還沒有文章，回 `[]`，build 把它標成 ●（靜態）；頁面會讀語系 header（`getLocale`），執行時 `DYNAMIC_SERVER_USAGE`，每個網址都 500——包括本該 404 的與本該 308 轉址的
+- 代價：1260 個測試、tsc、lint、build 全綠，只有 `next start` 後 curl 才看得到。`/tea-guide/[slug]` 會是 ƒ 只是因為 build 當下剛好抓到一篇文章；哪天 build 時 Sanity 抓不到，它也會整區 500
+- 規則：本站頁面幾乎都讀 header（語系、nonce CSP），**動態路由不要寫 `generateStaticParams`**。新增或改動路由後看 build 輸出的路由符號：會讀 header 的頁面出現 ●／○ 就是錯的；並用 `next start` 對不存在的 slug curl，要回 404 而不是 500
+- 去處：暫存於此（兩個文章路由的檔頭已寫明理由）
+
 ## 2026-12-19 「蜜香來自小綠葉蟬叮咬」被寫成每一批都是——業主說過的製程事實，也可能只對一部分成立
 
 - 情境：沖泡攻略寫蜜香紅茶時，我照產品資料寫「茶菁被小綠葉蟬自然叮咬過，帶出天然的蜜香」，依據欄只寫「依產品資料」。當時 content-strategy 的 Q3「蜜香紅茶是不是小綠葉蟬著涎」還是「未問」，checker 也點出來，我判定「既有文案已有，不算新增風險」就放過。

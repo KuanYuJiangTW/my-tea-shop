@@ -106,6 +106,14 @@ describe("webhook 清快取", () => {
     expect(captured.paths).toContainEqual({ path: "/tea-guide/[slug]", type: "page" });
   });
 
+  it("旅遊攻略的列表與詳細頁也在清除名單裡（article-content-upgrade D11）", async () => {
+    const { POST } = await import("@/app/api/sanity-webhook/route");
+    await POST(post());
+
+    expect(captured.paths.map(p => p.path)).toContain("/travel");
+    expect(captured.paths).toContainEqual({ path: "/travel/[slug]", type: "page" });
+  });
+
   it("驗證失敗時回 401，且一個快取都不清（fail-closed）", async () => {
     verify.result = { ok: false, reason: "簽章不符" };
     const { POST } = await import("@/app/api/sanity-webhook/route");

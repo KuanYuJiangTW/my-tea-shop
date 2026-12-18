@@ -851,14 +851,24 @@ the API may result in the temporary or permanent suspension」。次要因素是
 ### 已完成
 - **`docs/content-strategy.md`**（狀態：建議，題目與做法未逐項核准）：現況數據、10/14 只存在對話裡的關鍵字粗估（首次進 repo）、兩個攻略區（`/tea-guide` 保留＋新增旅遊區）、依 A／B／C 排序的攻略文清單（12/17 待建頁面 ③–⑧ 已併入）、茶山行程（拆開賣、用攻略文測需求、先修詢問管道）、寫作規範、業主待答 Q1–Q9、未查證清單
 - **`openspec/BACKLOG.md`** 登記 #5 `article-content-upgrade`（PortableText、文末推薦茶葉、分類＋旅遊區）、#6 `tea-mountain-tours`、#7 `contact-inquiry-persistence`
-- 只動文件：沒改程式、沒寫 Sanity
+- 只動文件：沒改程式、沒寫 Sanity（PR #43 已合併）
+
+### 文章系統升級（分支 `feat/article-content-upgrade`，openspec `article-content-upgrade`，BACKLOG #5 當天開工）
+- **做了什麼**：段落加 rich text 內文 `body`／`bodyEn`（h3、粗體、清單、連結、圖片、表格），舊的 `paragraphs` 照常顯示、Sanity 資料一筆都不用動；自動連結延伸到 rich text；文末推薦茶葉 `relatedProducts`（存產品代稱，只顯示上架中的）；分類 `category`＋旅遊區 `/travel`（業主選的網址），錯區網址 308 轉址；詳細頁抽成 `src/components/article/ArticleDetail.tsx` 兩區共用；`/travel` 沒文章時 noindex、不進 sitemap、不放導覽列；旅遊頁也不掛公告條
+- **證據**：`/verify` 測試 97 檔／1273、tsc 0、lint 0 error、build 成功（四個文章路由都是 ƒ）。`next start` 實測：萬鷺朝鳳中英文與正式站**逐行相同**（內文 119 行、JSON-LD 3 組、內文連結 26 個）；`/travel` 200＋noindex；`/travel/cattle-egret-viewing-guide` 308 → `/tea-guide/…`（英文保留 `/en`）；不存在 slug 404。反向驗證：RichTextBody 的 `/en` 前綴、Sanity schema 編譯檢查（型別不存在、欄位重複都會紅）
+- **踩到的坑（已寫 lessons）**：① `npm install` 已是間接相依的套件會升版並刪掉 lockfile 的 `@swc/helpers`，改手動加一行 ② `/travel/[slug]` 的 `generateStaticParams` 回 `[]` 時路由被標成靜態、整區 500——測試與 build 全綠，`next start` 才看到；兩個文章路由都拿掉 `generateStaticParams`（design D12）
+- **沒做／驗不到的**：Studio 要登入才看得到新欄位畫面（schema 已用 Studio 同一個 `createSchema` 驗過）；rich text 與推薦茶葉在正式資料裡還沒有任何文章用到，只有算繪測試
 
 ### 還沒做的
+- **文章系統升級收尾**：~~業主看新文案~~（12-19 已看：旅遊區改名「嘉義旅遊」、說明改成「吃什麼、玩什麼」，推薦茶葉區塊照原樣）→ 開 PR、合併後 deploy-check＋curl `/travel` noindex、`/travel/<不存在>` 404 → 業主登入 Studio 確認新欄位看得到 → `npx openspec archive article-content-upgrade`
+- 導覽列的旅遊區入口：**第一篇旅遊文章上線時**再加（現在加會導到空頁）
+- **嘉義旅遊攻略**（業主 12-19 目標與原因見 `docs/content-strategy.md` §5.3）：國內外客人常問「來嘉義吃什麼、玩什麼」。待做：中英文關鍵字與競品研究、補美食與市區／海線題目、旅遊文章結構化資料；**第一篇上線就把連結放進預約確認信／體驗頁／茶居 QR code**（不用等 SEO）
+- 萬鷺朝鳳改成 rich text 格式：另案，要寫入 Sanity（寫入即上線），先空跑比對；不急，舊格式照常顯示
 - **內容策略的業主待答 Q1–Q9**（`docs/content-strategy.md` §9）：**Q1 沖泡參數最先問**——卡住所有沖泡文、茶款比較與產品頁補內容。答案原話寫進 `owner-source-quotes.md`，策略檔只改狀態
 - **copy-guardian 的文案後續待業主決定**：en 首頁 meta "every cup is one we made ourselves"、價值卡「不假他人之手」與合作茶農句打架、`opengraph-image.tsx:130`「自產自銷高山茶」、品牌故事「每一道工序都由我們一家三口親手把關」、`alishan-tea/page.tsx:55,103`、`experiences.ts:67`「烏龍等」；**en.json:107 "Three generations" 中文是「一家三口」，要問業主幾代人在做茶**
 - 紅烏龍、四季春**沒有商品照片**→ 詳細頁與列表都不輸出 Product 結構化資料、拿不到商品富摘要。業主補照片（後台上傳）後自動恢復
 - 產品詳細頁內容很薄（中文介紹 46–50 字）。要補沖泡建議、採收季、適合誰——**都需要業主提供事實**，問到後另案接 Sanity product
-- **鳥季後拉茶本業**（順序與題目照 `docs/content-strategy.md`）：~~來源文案~~、~~產品詳細頁~~ 已上線（PR #40）→ 補紅烏龍／四季春產品照 → 年節送禮頁（春節 2/6，最晚 1 月上旬上線）→ 文章系統升級（BACKLOG #5）＋第一批 A 級茶文章 → 體驗頁標題加「體驗＋嘉義梅山」、`/experiences` 補 ItemList → 旅遊區與英文專屬文章
+- **鳥季後拉茶本業**（順序與題目照 `docs/content-strategy.md`）：~~來源文案~~、~~產品詳細頁~~ 已上線（PR #40）→ 補紅烏龍／四季春產品照 → 年節送禮頁（春節 2/6，最晚 1 月上旬上線）→ ~~文章系統升級~~（2026-12-18 完成，待 PR 合併）→ 第一批 A 級茶文章 → 體驗頁標題加「體驗＋嘉義梅山」、`/experiences` 補 ItemList → 旅遊區與英文專屬文章
 - **GA4 補量測**：送出購買／預約事件、排除 `/admin` 流量，才能知道新客訂單從哪裡來；Bing Webmaster 仍要業主登入
 - **`llms.txt` 的體驗清單是寫死的**，上下架不會跟著變（11/07 下架導覽時就落後過）。BACKLOG #3（`llms-txt-from-db`）：改成依資料庫產生，或每次上下架手動同步（`deploy-check` 會比對 llms.txt，要一起改）
 - 後台既有的「季節中」綠色標籤，白字放在 `tea-green` 上對比只有 3.05，沒有修
