@@ -1,4 +1,5 @@
 import type { MetadataRoute } from "next";
+import { articleCategory, articlePath } from "@/lib/article-paths";
 import { getArticles } from "@/lib/articles";
 import { getExperienceTypes } from "@/lib/experiences";
 import { getProducts } from "@/lib/products";
@@ -71,10 +72,15 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...experiences.flatMap(exp =>
       localizedEntries(`/experiences/${exp.slug}`, now, "monthly", 0.8),
     ),
+    // 旅遊攻略列表：有旅遊文章才收。空的列表頁是 noindex（src/app/travel/page.tsx），
+    // 放進 sitemap 等於叫爬蟲來看一個叫它別收錄的頁面
+    ...(articles.some(a => articleCategory(a) === "travel")
+      ? localizedEntries("/travel", now, "weekly", 0.7)
+      : []),
     // 文章的 lastModified 用實際的更新時間，不用 now——季節性文章一年才動一次，
-    // 每次 build 都謊報成今天會讓爬蟲失去判斷依據
+    // 每次 build 都謊報成今天會讓爬蟲失去判斷依據。網址依分類（茶知識 /tea-guide、旅遊 /travel）
     ...articles.flatMap(a =>
-      localizedEntries(`/tea-guide/${a.slug}`, new Date(a.updatedAt ?? a.publishedAt), "monthly", 0.7),
+      localizedEntries(articlePath(a), new Date(a.updatedAt ?? a.publishedAt), "monthly", 0.7),
     ),
   ];
 }

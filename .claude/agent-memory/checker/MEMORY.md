@@ -23,3 +23,5 @@
 - 2026-11-07 `npx tsc --noEmit | tail` 的 `$?` 是 tail 的 exit code，不是 tsc 的；看輸出是否為空才準。
 - 2026-12-17 想核對 DB 的 products 實際資料：用 `.env.local` 的 anon key 打 REST 會回 `[]`（RLS 擋），驗不到；llms.txt／slug 與 DB 一致與否只能標「靜態比對（`src/data/products.ts`＋實作者 next start 紀錄）」，不要硬說已驗。
 - 2026-12-17 驗「搬出共用函式、邏輯不變」：`diff <(git show HEAD:舊檔 | sed -n 範圍) <(sed -n 範圍 新檔)`，只剩 `export` 差異即逐行等價。
+- 2026-12-18 用別人留的 build log／正在跑的 `next start` 當證據前，先 `find src messages -newer <log> -type f` 看有沒有原始檔比 log 新；有就標「build 證據早於該檔修改」（時間戳比對是最快的新鮮度檢查）。
+- 2026-12-18 比對本機與正式站頁面：自寫 node fetch 腳本抽 `<article>` 文字／href／ld+json（本機網址換成正式網址），放 scratchpad；Git Bash 的 curl 會把 `/path` 當 Windows 路徑展開，只影響 `-w` 印出的標籤，不影響請求。

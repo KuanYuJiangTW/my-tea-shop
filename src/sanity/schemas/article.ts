@@ -1,26 +1,148 @@
 import { defineArrayMember, defineField, defineType } from "sanity";
 
 /**
- * 茶知識文章。
+ * 攻略文章（茶知識與阿里山・梅山旅遊共用）。
  *
- * 內文刻意用「段落區塊」而不是 PortableText：`/alishan-tea` 已經驗證問答式
- * 主題頁（小標＋數段內文）對搜尋與 AI 引用有效，而這個結構不需要多引一個
- * `@portabletext/react` 相依（目前它只是 transitive，直接用會在 lockfile
- * 變動時消失——本 repo 有過同樣的坑，見 lessons.md 的 Playwright 條目）。
+ * 結構是「段落＝小標＋內文」：`/alishan-tea` 與萬鷺朝鳳攻略都驗證過，
+ * 問句小標＋數段內文對搜尋與 AI 引用有效，而且錨點、段落配圖、FAQPage 都綁在
+ * 段落與小標上（見 openspec change `article-content-upgrade` design D1）。
  *
- * 之後若真的需要粗體、超連結那類行內格式，再遷移到 PortableText 不難：
- * 每個 section 的 paragraphs 就是一個 block 陣列。
+ * 內文有兩種格式：
+ *   - `body`／`bodyEn`：rich text（PortableText），可放連結、清單、表格、圖片。**新文章用這個**
+ *   - `paragraphs`／`paragraphsEn`：純文字，只為 2026-12 以前的文章保留，網站照常顯示
+ * 兩種都填時網站顯示 rich text。
  */
+
+/** 段落內文用的 rich text：只開放攻略文真的需要的東西（design D2） */
+function richTextField(name: string, title: string, description: string) {
+  return defineField({
+    name,
+    title,
+    type: "array",
+    description,
+    of: [
+      defineArrayMember({
+        type: "block",
+        styles: [
+          { title: "內文", value: "normal" },
+          { title: "小標", value: "h3" },
+        ],
+        lists: [
+          { title: "項目清單", value: "bullet" },
+          { title: "編號清單", value: "number" },
+        ],
+        marks: {
+          decorators: [
+            { title: "粗體", value: "strong" },
+            { title: "斜體", value: "em" },
+          ],
+          annotations: [
+            defineArrayMember({
+              name:  "link",
+              title: "連結",
+              type:  "object",
+              fields: [
+                defineField({
+                  name:        "href",
+                  title:       "網址",
+                  type:        "url",
+                  description: "站內頁面寫 / 開頭的路徑（例如 /products/alishan-jin-xuan），英文頁會自動加 /en；也可以填 https://、tel:、mailto:",
+                  validation:  (r) => r.required().uri({ allowRelative: true, scheme: ["http", "https", "tel", "mailto"] }),
+                }),
+              ],
+            }),
+          ],
+        },
+      }),
+      defineArrayMember({
+        type:    "image",
+        name:    "image",
+        title:   "圖片",
+        options: { hotspot: true },
+        fields: [
+          defineField({
+            name:        "alt",
+            title:       "替代文字",
+            type:        "string",
+            description: "描述圖片內容，給讀螢幕的人與搜尋引擎看（英文內文裡的圖片請寫英文）",
+            validation:  (r) => r.required(),
+          }),
+          defineField({ name: "caption", title: "圖說（選填）", type: "string" }),
+        ],
+      }),
+      defineArrayMember({
+        type:  "object",
+        name:  "simpleTable",
+        title: "表格",
+        fields: [
+          defineField({ name: "caption", title: "表格說明（選填）", type: "string" }),
+          defineField({
+            name:         "hasHeaderRow",
+            title:        "第一列是表頭",
+            type:         "boolean",
+            initialValue: true,
+          }),
+          defineField({
+            name:       "rows",
+            title:      "列",
+            type:       "array",
+            validation: (r) => r.required().min(1),
+            of: [
+              // Sanity 不允許陣列直接套陣列，所以每一列包成物件
+              defineArrayMember({
+                type:  "object",
+                name:  "row",
+                title: "列",
+                fields: [
+                  defineField({
+                    name:       "cells",
+                    title:      "儲存格",
+                    type:       "array",
+                    of:         [defineArrayMember({ type: "string" })],
+                    validation: (r) => r.required().min(1),
+                  }),
+                ],
+                preview: {
+                  select:  { cells: "cells" },
+                  prepare: ({ cells }) => ({ title: Array.isArray(cells) ? cells.join(" | ") : "" }),
+                },
+              }),
+            ],
+          }),
+        ],
+        preview: {
+          select:  { caption: "caption" },
+          prepare: ({ caption }) => ({ title: caption || "表格" }),
+        },
+      }),
+    ],
+  });
+}
+
 export const articleSchema = defineType({
   name:  "article",
-  title: "茶知識文章",
+  title: "攻略文章",
   type:  "document",
   fields: [
+    defineField({
+      name:         "category",
+      title:        "分類",
+      type:         "string",
+      description:  "決定文章放在哪一區：茶知識 → /tea-guide/…，阿里山・梅山旅遊 → /travel/…。發布後不要再改，網址會跟著變",
+      options: {
+        list: [
+          { title: "茶知識", value: "tea" },
+          { title: "阿里山・梅山旅遊", value: "travel" },
+        ],
+        layout: "radio",
+      },
+      initialValue: "tea",
+    }),
     defineField({
       name:        "slug",
       title:       "網址代稱（slug）",
       type:        "slug",
-      description: "會變成 /tea-guide/你填的內容，只能用英文小寫與連字號",
+      description: "會變成 /tea-guide/你填的內容（旅遊文章是 /travel/…），只能用英文小寫與連字號",
       validation:  (r) => r.required(),
       options:     { source: "title", maxLength: 96 },
     }),
@@ -99,31 +221,54 @@ export const articleSchema = defineType({
       name:        "sections",
       title:       "內文段落",
       type:        "array",
-      description: "一個段落＝一個小標＋數段內文。小標請寫成讀者會問的問題",
+      description: "一個段落＝一個小標＋內文。小標請寫成讀者會問的問題",
       validation:  (r) => r.required().min(1),
       of: [
         defineArrayMember({
           type:  "object",
           name:  "section",
           title: "段落",
+          // 新文章填 body，舊文章只有 paragraphs——兩個至少要有一個（design D1）
+          validation: (r) =>
+            r.custom((section) => {
+              const s = section as { body?: unknown[]; paragraphs?: unknown[] } | undefined;
+              return (s?.body?.length ?? 0) > 0 || (s?.paragraphs?.length ?? 0) > 0
+                ? true
+                : "請填內文（rich text）";
+            }),
           fields: [
             defineField({ name: "heading",   title: "小標（中文）", type: "string", validation: (r) => r.required() }),
             defineField({ name: "headingEn", title: "小標（英文）", type: "string" }),
+            richTextField("body",   "內文（中文）", "可以加粗、清單、連結、圖片、表格"),
+            richTextField("bodyEn", "內文（英文）", "留空時英文頁會退回中文內文"),
             defineField({
-              name:  "paragraphs",
-              title: "內文（中文，一段一列）",
-              type:  "array",
-              of:    [defineArrayMember({ type: "text", rows: 4 })],
-              validation: (r) => r.required().min(1),
+              name:        "paragraphs",
+              title:       "舊版內文（中文，純文字，一段一列）",
+              type:        "array",
+              description: "只為 2026-12 以前的文章保留。新文章請填上面的「內文」；兩個都填時網站顯示上面那個",
+              of:          [defineArrayMember({ type: "text", rows: 4 })],
             }),
             defineField({
-              name:  "paragraphsEn",
-              title: "內文（英文，一段一列）",
-              type:  "array",
-              of:    [defineArrayMember({ type: "text", rows: 4 })],
+              name:        "paragraphsEn",
+              title:       "舊版內文（英文，純文字，一段一列）",
+              type:        "array",
+              description: "只為既有文章保留",
+              of:          [defineArrayMember({ type: "text", rows: 4 })],
             }),
           ],
           preview: { select: { title: "heading" } },
+        }),
+      ],
+    }),
+    defineField({
+      name:        "relatedProducts",
+      title:       "文末推薦的茶葉",
+      type:        "array",
+      description: "填產品網址 /products/ 後面那段，例如 alishan-high-mountain-oolong。填錯或已下架的茶不會顯示",
+      of: [
+        defineArrayMember({
+          type:       "string",
+          validation: (r) => r.regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, { name: "產品網址代稱" }),
         }),
       ],
     }),

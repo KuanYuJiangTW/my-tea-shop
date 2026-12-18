@@ -59,21 +59,6 @@ OpenSpec 的 `changes/` 只有兩種狀態：**在做**、**做完歸檔**。
 
 **難處**：這支沒有 `[id]` 路段，`withAdminAuth` 取不到 resource_id；要嘛拆路由，要嘛讓 guard 接受由 handler 回報的 resource_id。
 
-### 5. `article-content-upgrade` — 文章系統升級，讓攻略文能導購
-
-**來源**：`docs/content-strategy.md` §7（2026-12-18）。尚無提案。
-
-要大量寫茶知識與旅遊攻略之前，現在的 Sanity `article` 有三個硬傷：
-
-- 內文每段是純文字（`sections[].paragraphs`），**不能放內文連結、表格、清單、段落圖片**——沖泡參數要表格，文章連到產品是導購主路徑
-- 文末只有 `relatedExperiences`，**不能推薦茶葉**
-- 沒有分類，旅遊文章只能掛在 `/tea-guide` 底下
-
-**做法方向**：內文遷移到 PortableText（`src/sanity/schemas/article.ts` 檔頭已預留這條路；`@portabletext/react` 要列成直接相依）、加 `relatedProducts`、加分類欄位與旅遊區列表頁（`/travel`，名稱待定）。
-既有的萬鷺朝鳳攻略文要一起遷移，網址不能變。
-
-**開工訊號**：第一批 A 級茶文章動筆前（目標 2027 年 1 月上旬）。
-
 ### 6. `tea-mountain-tours` — 從嘉義出發的茶山行程
 
 **來源**：2026-10-14 業主構想；2026-12-18 優化，整理在 `docs/content-strategy.md` §6。尚無提案。
@@ -101,4 +86,5 @@ OpenSpec 的 `changes/` 只有兩種狀態：**在做**、**做完歸檔**。
 
 ## 已從 backlog 畢業
 
+- **2026-12-18 `article-content-upgrade`**（#5）→ `openspec/changes/article-content-upgrade/`。開工理由：`docs/content-strategy.md` 要大量寫茶知識與旅遊攻略，現有文章內文是純文字、不能導購到茶葉、沒有旅遊區。旅遊區網址業主選 `/travel`
 - **2026-12-17 `product-detail-pages`** → `openspec/changes/product-detail-pages/`（同日上線並歸檔為 `archive/2026-12-17-product-detail-pages`，PR #40）。開工理由：鳥季後茶本業在搜尋幾乎零能見度，ChatGPT 已開始把人帶到 `/en/products`，但沒有單一產品頁可引用（WORKLOG 2026-12-17 複查）

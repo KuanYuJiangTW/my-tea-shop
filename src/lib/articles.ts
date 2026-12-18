@@ -4,6 +4,8 @@ import {
   ARTICLE_BY_SLUG_QUERY,
   ARTICLES_FOR_EXPERIENCE_QUERY,
 } from "@/sanity/queries";
+import { articleCategory, type ArticleCategory } from "@/lib/article-paths";
+import type { RichNode } from "@/lib/article-rich-text";
 
 /**
  * 茶知識文章的讀取層。
@@ -17,12 +19,18 @@ export interface ArticleSection {
   _key?:         string;
   heading:       string;
   headingEn?:    string;
-  paragraphs:    string[];
-  paragraphsEn?: string[];
+  /** rich text 內文（新文章用這個）。顯示順序見 article-rich-text.ts 的 sectionContent */
+  body?:         RichNode[] | null;
+  bodyEn?:       RichNode[] | null;
+  /** 純文字內文，只為 2026-12 以前的文章保留 */
+  paragraphs?:   string[] | null;
+  paragraphsEn?: string[] | null;
 }
 
 export interface ArticleSummary {
   slug:             string;
+  /** 未填＝茶知識（見 article-paths.ts 的 articleCategory） */
+  category?:        string | null;
   title:            string;
   titleEn?:         string;
   excerpt:          string;
@@ -38,6 +46,8 @@ export interface Article extends ArticleSummary {
   keywords?:   string[];
   keywordsEn?: string[];
   sections:    ArticleSection[];
+  /** 文末推薦的茶葉：產品網址代稱，顯示時只留上架中的（resolveRelatedProducts） */
+  relatedProducts?: string[] | null;
   relatedExperiences?: {
     slug:       string;
     name:       string;
@@ -46,12 +56,20 @@ export interface Article extends ArticleSummary {
   }[];
 }
 
-export async function getArticles(): Promise<ArticleSummary[]> {
+/**
+ * 已發布文章。給分類時只回那一區的。
+ *
+ * 分類在這裡篩而不是寫進 GROQ：同一句查詢只佔一筆快取，列表頁、sitemap、
+ * 兩個分類共用，不會因為多一個參數就多一份要清的快取
+ */
+export async function getArticles(category?: ArticleCategory): Promise<ArticleSummary[]> {
+  let all: ArticleSummary[];
   try {
-    return (await sanityFetch<ArticleSummary[]>(ALL_ARTICLES_QUERY)) ?? [];
+    all = (await sanityFetch<ArticleSummary[]>(ALL_ARTICLES_QUERY)) ?? [];
   } catch {
     return [];
   }
+  return category ? all.filter(a => articleCategory(a) === category) : all;
 }
 
 export async function getArticle(slug: string): Promise<Article | null> {

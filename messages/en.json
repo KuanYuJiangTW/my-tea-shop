@@ -2078,6 +2078,19 @@
     "videoPlay": "Play video",
     "videoPause": "Pause video",
     "ctaCall": "Call us {phone}",
-    "ctaCallNote": "Someone answers 08:00–22:00 daily — the same family who wrote this guide."
+    "ctaCallNote": "Someone answers 08:00–22:00 daily — the same family who wrote this guide.",
+    "productsTitle": "Teas mentioned in this guide",
+    "productsCta": "View this tea"
+  },
+  "travelGuide": {
+    "label": "ALISHAN & MEISHAN TRAVEL",
+    "breadcrumb": "Alishan & Meishan Travel",
+    "pageTitle": "Alishan & Meishan Travel",
+    "pageTagline": "Local notes from a tea-farming family in Taixing, Meishan — getting up the mountain, where to go, and when to come.",
+    "empty": "Travel guides are on the way.",
+    "meta": {
+      "title": "Alishan & Meishan Travel Guide",
+      "description": "Local travel notes for Alishan and Meishan, Chiayi: getting here, itineraries and seasons, written by a tea-farming family in Taixing Village, Meishan."
+    }
   }
 }

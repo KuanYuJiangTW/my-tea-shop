@@ -3,6 +3,7 @@ import { BookOpen, ArrowRight } from "lucide-react";
 import { getLocale, getTranslations } from "next-intl/server";
 
 import { getArticlesForExperience, pick } from "@/lib/articles";
+import { articlePath } from "@/lib/article-paths";
 
 /**
  * 體驗頁通往相關攻略文章的入口。
@@ -30,7 +31,7 @@ export default async function GuideLink({ slug }: { slug: string }) {
       {articles.slice(0, 2).map(a => (
         <Link
           key={a.slug}
-          href={lp(`/tea-guide/${a.slug}`)}
+          href={lp(articlePath(a))}
           className="group flex items-start gap-3 bg-tea-cream rounded-2xl border border-tea-green-pale p-5 hover:border-tea-green transition-colors duration-base ease-standard"
         >
           <BookOpen className="w-5 h-5 text-tea-green-ink mt-0.5 shrink-0" aria-hidden="true" />

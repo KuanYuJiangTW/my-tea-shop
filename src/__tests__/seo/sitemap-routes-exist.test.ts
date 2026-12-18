@@ -19,6 +19,8 @@ vi.mock("@/lib/experiences", () => ({
 vi.mock("@/lib/articles", () => ({
   getArticles: async () => [
     { slug: "cattle-egret-viewing-guide", publishedAt: "2026-08-21T09:00:00.000Z" },
+    // 有旅遊文章時 sitemap 會收 /travel 列表——那個頁面也必須存在
+    { slug: "chiayi-to-alishan", category: "travel", publishedAt: "2027-01-10T09:00:00.000Z" },
   ],
 }));
 
@@ -43,7 +45,7 @@ describe("sitemap 的每個靜態路徑都要有對應頁面", () => {
 
     // 只驗中文版（無 /en 前綴）的靜態頁：/en 是 proxy rewrite 過去的同一批路由，
     // 動態頁（體驗、文章）的 slug 來自 CMS，不對應檔案系統上的固定目錄
-    const dynamicPrefixes = ["/experiences/", "/tea-guide/", "/products/"];
+    const dynamicPrefixes = ["/experiences/", "/tea-guide/", "/travel/", "/products/"];
     const staticPaths = entries
       .map(e => e.url.replace("https://taiwantea.store", ""))
       .filter(p => !p.startsWith("/en"))
