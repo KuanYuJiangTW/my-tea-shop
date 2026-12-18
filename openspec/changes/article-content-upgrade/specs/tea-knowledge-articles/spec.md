@@ -156,7 +156,7 @@ rich text 內文 SHALL 支援：段落內小標（h3）、粗體、斜體、項�
 - **THEN** 不顯示推薦茶葉區塊
 
 ### Requirement: 旅遊攻略區
-文章 SHALL 可以設定 `category`：`tea`（茶知識）或 `travel`（阿里山・梅山旅遊），未填視為 `tea`。
+文章 SHALL 可以設定 `category`：`tea`（茶知識）或 `travel`（嘉義旅遊；先從阿里山、梅山寫起），未填視為 `tea`。
 `/travel`（含 `/en`）SHALL 列出旅遊文章，版面與 `/tea-guide` 一致，並以 `revalidate = 3600` 快取。
 沒有任何旅遊文章時，`/travel` SHALL 顯示空狀態並輸出 `noindex`。
 

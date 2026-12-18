@@ -1,7 +1,7 @@
 import { defineArrayMember, defineField, defineType } from "sanity";
 
 /**
- * 攻略文章（茶知識與阿里山・梅山旅遊共用）。
+ * 攻略文章（茶知識與嘉義旅遊共用）。
  *
  * 結構是「段落＝小標＋內文」：`/alishan-tea` 與萬鷺朝鳳攻略都驗證過，
  * 問句小標＋數段內文對搜尋與 AI 引用有效，而且錨點、段落配圖、FAQPage 都綁在
@@ -128,11 +128,11 @@ export const articleSchema = defineType({
       name:         "category",
       title:        "分類",
       type:         "string",
-      description:  "決定文章放在哪一區：茶知識 → /tea-guide/…，阿里山・梅山旅遊 → /travel/…。發布後不要再改，網址會跟著變",
+      description:  "決定文章放在哪一區：茶知識 → /tea-guide/…，嘉義旅遊 → /travel/…。發布後不要再改，網址會跟著變",
       options: {
         list: [
           { title: "茶知識", value: "tea" },
-          { title: "阿里山・梅山旅遊", value: "travel" },
+          { title: "嘉義旅遊", value: "travel" },
         ],
         layout: "radio",
       },

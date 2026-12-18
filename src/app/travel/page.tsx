@@ -8,7 +8,7 @@ import { langAlternates, openGraphFor } from "@/lib/seo";
 export const revalidate = 3600;
 
 /**
- * 阿里山・梅山旅遊攻略列表（版面在 ArticleList，與 /tea-guide 共用）。
+ * 嘉義旅遊攻略列表（版面在 ArticleList，與 /tea-guide 共用）。
  *
  * 2026-12-18 建立時還沒有任何旅遊文章。空的時候要 noindex：一個只有標題和
  * 「準備中」的頁面被收錄，只會讓 Google 對這一區留下「內容很薄」的第一印象。

@@ -860,8 +860,9 @@ the API may result in the temporary or permanent suspension」。次要因素是
 - **沒做／驗不到的**：Studio 要登入才看得到新欄位畫面（schema 已用 Studio 同一個 `createSchema` 驗過）；rich text 與推薦茶葉在正式資料裡還沒有任何文章用到，只有算繪測試
 
 ### 還沒做的
-- **文章系統升級收尾**：開 PR → 業主看新文案（旅遊區標題「阿里山・梅山旅遊」、介紹與 meta；推薦茶葉區塊「文中提到的茶」「看這款茶」，英文同）→ 合併後 deploy-check＋curl `/travel` noindex、`/travel/<不存在>` 404 → 業主登入 Studio 確認新欄位看得到 → `npx openspec archive article-content-upgrade`
+- **文章系統升級收尾**：~~業主看新文案~~（12-19 已看：旅遊區改名「嘉義旅遊」、說明改成「吃什麼、玩什麼」，推薦茶葉區塊照原樣）→ 開 PR、合併後 deploy-check＋curl `/travel` noindex、`/travel/<不存在>` 404 → 業主登入 Studio 確認新欄位看得到 → `npx openspec archive article-content-upgrade`
 - 導覽列的旅遊區入口：**第一篇旅遊文章上線時**再加（現在加會導到空頁）
+- **嘉義旅遊攻略**（業主 12-19 目標與原因見 `docs/content-strategy.md` §5.3）：國內外客人常問「來嘉義吃什麼、玩什麼」。待做：中英文關鍵字與競品研究、補美食與市區／海線題目、旅遊文章結構化資料；**第一篇上線就把連結放進預約確認信／體驗頁／茶居 QR code**（不用等 SEO）
 - 萬鷺朝鳳改成 rich text 格式：另案，要寫入 Sanity（寫入即上線），先空跑比對；不急，舊格式照常顯示
 - **內容策略的業主待答 Q1–Q9**（`docs/content-strategy.md` §9）：**Q1 沖泡參數最先問**——卡住所有沖泡文、茶款比較與產品頁補內容。答案原話寫進 `owner-source-quotes.md`，策略檔只改狀態
 - **copy-guardian 的文案後續待業主決定**：en 首頁 meta "every cup is one we made ourselves"、價值卡「不假他人之手」與合作茶農句打架、`opengraph-image.tsx:130`「自產自銷高山茶」、品牌故事「每一道工序都由我們一家三口親手把關」、`alishan-tea/page.tsx:55,103`、`experiences.ts:67`「烏龍等」；**en.json:107 "Three generations" 中文是「一家三口」，要問業主幾代人在做茶**
