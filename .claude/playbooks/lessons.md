@@ -177,6 +177,20 @@
 - 規則：本站頁面幾乎都讀 header（語系、nonce CSP），**動態路由不要寫 `generateStaticParams`**。新增或改動路由後看 build 輸出的路由符號：會讀 header 的頁面出現 ●／○ 就是錯的；並用 `next start` 對不存在的 slug curl，要回 404 而不是 500
 - 去處：暫存於此（兩個文章路由的檔頭已寫明理由）
 
+## 2026-12-19 「蜜香來自小綠葉蟬叮咬」被寫成每一批都是——業主說過的製程事實，也可能只對一部分成立
+
+- 情境：沖泡攻略寫蜜香紅茶時，我照產品資料寫「茶菁被小綠葉蟬自然叮咬過，帶出天然的蜜香」，依據欄只寫「依產品資料」。當時 content-strategy 的 Q3「蜜香紅茶是不是小綠葉蟬著涎」還是「未問」，checker 也點出來，我判定「既有文案已有，不算新增風險」就放過。
+- 代價：業主看草稿才更正：不是每批都被叮咬，有一部分是靠焙火做出蜜香和糖香。同一個全稱說法早已上線多處（商品描述、製茶過程頁 zh/en、阿里山茶頁 zh/en），製茶過程頁還寫「沒被叮咬就沒有蜜香」，而且有測試把「小綠葉蟬是必要條件」釘成正確。
+- 規則：業主講的製程、原料事實，要寫成**商品屬性**（「這款茶因為 X 所以 Y」）之前，再問一句「**每一批都這樣嗎？**」；問不到就寫成條件句或不寫。checker 點出「待確認項目仍未問」時，不能用「既有文案已有」放行。
+- 去處：暫存於此；屬 JUDG-11。「既有文案有寫就沿用」是第二次踩（同 2026-09-24 電線那條），下次精簡時考慮把「全稱化」與「既有文案≠依據」升格寫進 JUDG-11 的判準。
+
+## 2026-12-19 Sanity MCP 連不上，錯誤訊息像「網址拼錯」，真兇是 Avast 改壞了 HTTPS 回應
+
+- 情境：sanity MCP 的 OAuth 過期（約 12/17），桌面 App 重新登入三次都失敗，錯誤是 `InvalidHTTPResponse fetching https://mcp.sanity.io.well-known`。我看字面判定「Claude Code 拼網址少了 `/`」，又讓使用者改用 API token（local scope）；token 被接受（不帶 401、帶了 200），但 `tools/list` 照樣壞。`curl -v` 才看到 `transfer-encoding: chunked` 的 body 直接是 `{`（`chunk hex-length char not a hex digit: 0x7b`）；用 `tls.connect` 查憑證 issuer 是 `Avast Web/Mail Shield Root`。使用者在 Avast「例外 → 網站／網域」加 `mcp.sanity.io` 後，issuer 變 Let's Encrypt，`tools/list` 立刻回 76 個工具。
+- 代價：把錯誤字面上的網址當成病因，多繞了「清憑證紀錄、改用終端機版登入、建 token」三輪，使用者白按三次登入。
+- 規則：本機任何 HTTPS 呼叫出現 `InvalidHTTPResponse`、chunked 解析錯誤或 MCP「Connected · tools fetch failed」時，先跑 `node -e` 的 `tls.connect(443, host)` 印 `getPeerCertificate().issuer`；是 Avast 就請使用者在 Avast「設定 → 一般 → 例外 → 網站／網域」加該網域，再重測，之後才懷疑客戶端或伺服器。
+- 去處：暫存於此；與 diagnosis.md 環境事實表的 Avast 那列同主題，下次精簡時合併進去。
+
 ## 已歸檔（2026-08-06 精簡 18 條；08-15 再 2 條；08-25 再 17 條；08-27 再 15 條；09-04 再 14 條）
 
 > 過時、已升格為正式規則、或屬於一次性環境事實的條目壓成一行。原文見 git 歷史。
