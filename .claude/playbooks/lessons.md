@@ -191,6 +191,13 @@
 - 規則：本機任何 HTTPS 呼叫出現 `InvalidHTTPResponse`、chunked 解析錯誤或 MCP「Connected · tools fetch failed」時，先跑 `node -e` 的 `tls.connect(443, host)` 印 `getPeerCertificate().issuer`；是 Avast 就請使用者在 Avast「設定 → 一般 → 例外 → 網站／網域」加該網域，再重測，之後才懷疑客戶端或伺服器。
 - 去處：暫存於此；與 diagnosis.md 環境事實表的 Avast 那列同主題，下次精簡時合併進去。
 
+## 2026-12-19 webhook filter 只涵蓋 experience 的問題 09-05 就查到了，三個月後還在——設定在 Sanity 後台，沒有 commit 能證明它修好了
+
+- 情境：沖泡攻略在 Studio 發布後，正式站文章頁、sitemap 6 分鐘以上都是 404（Sanity 公開 API 早就查得到）。跑 `npm run check:sanity-hook`：hook「Next.js Revalidate」filter 仍是 `_type == "experience"`、trigger 只有 update、一次投遞紀錄都沒有——跟 2026-09-05 那條教訓一模一樣。那次寫了教訓和檢查腳本，但後台設定從沒改，也沒人再跑腳本。
+- 代價：文章、FAQ 的發布與修改，前台一律要等 1 小時快取過期；新文件第一次發布、刪除完全不觸發。我在發布前用 curl 打過那個網址，把「查無此文」寫進了 1 小時的資料快取。
+- 規則：Sanity 發布後前台沒換，**第一步跑 `npm run check:sanity-hook`**；修的是 repo 外的設定（Sanity webhook、Vercel、Cloudflare）時，修完當場再跑一次檢查並把輸出記進 WORKLOG，沒有檢查輸出就不算修好。文章發布前不要先 curl 它的正式網址（會把 404 寫進快取）。
+- 去處：暫存於此。
+
 ## 已歸檔（2026-08-06 精簡 18 條；08-15 再 2 條；08-25 再 17 條；08-27 再 15 條；09-04 再 14 條）
 
 > 過時、已升格為正式規則、或屬於一次性環境事實的條目壓成一行。原文見 git 歷史。
