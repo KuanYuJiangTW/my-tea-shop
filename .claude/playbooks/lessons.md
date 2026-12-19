@@ -203,7 +203,7 @@
 - 情境：11-07 發現 sitemap 停在部署當下，改成 `revalidate = 3600`，並在後台上下架與 Sanity webhook 加 `revalidatePath("/sitemap.xml")`，沒在正式站觸發過就當成修好。12-19 webhook 修好後實測：投遞回 200，建置產物裡 sitemap 的快取條目也確實掛著 `_N_T_/sitemap.xml` 與 `sanity` 兩個標籤，正式站卻仍是 `x-vercel-cache: HIT`、Age 持續增加；同一則通知清文章頁（動態渲染、走 fetch data cache）就有效。網路上有 Next 16.2.2＋Vercel 一模一樣的回報，沒人回覆、沒有官方說法。
 - 代價：新文章、下架的體驗要等最多一小時才進出 sitemap；11-07 那個「保底」一個多月來從沒驗證過，一路以為有效。
 - 規則：本站在正式站驗證過有效的只有「動態渲染＋data cache tag」這條路。要「發布後馬上更新」的路由不要做成 ISR，改用 `connection()` 動態渲染、資料靠 `SANITY_CACHE_TAG`。清快取類的修正，驗收是在正式站觸發一次、再看回應標頭（`x-vercel-cache`、`Age`、`last-modified`），不是看程式裡有沒有呼叫 revalidate。
-- 去處：暫存於此；修正在 `fix/sitemap-dynamic`（`src/app/sitemap.ts` 檔頭寫了完整理由，`sitemap-dynamic.test.ts` 釘住、已反向驗證）。
+- 去處：暫存於此；修正為 PR #48（已合併，正式站 04:07 UTC 起每次 MISS、Age 0；`src/app/sitemap.ts` 檔頭寫了完整理由，`sitemap-dynamic.test.ts` 釘住、已反向驗證）。
 
 ## 已歸檔（2026-08-06 精簡 18 條；08-15 再 2 條；08-25 再 17 條；08-27 再 15 條；09-04 再 14 條）
 
