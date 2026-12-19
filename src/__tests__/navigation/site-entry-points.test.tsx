@@ -256,3 +256,36 @@ describe("商品頁：沖泡攻略段落對應表", () => {
     expect(src).toMatch(/\{brewHref && \(\s*<Link\s+href=\{brewHref\}/);
   });
 });
+
+// ── 5. 手機選單的尺寸（2026-12-19 業主決定：客群有不少中老年人）──────────────────────
+
+describe("手機選單：☰ 點擊區 44px、每項 48px 高、字級大一階", () => {
+  const src = () => readFileSync(path.join(process.cwd(), "src/components/Header.tsx"), "utf8");
+
+  it("☰ 按鈕是 44×44px（w-11 h-11），不是原本 p-2 撐出來的 38px", async () => {
+    const { default: Header } = await import("@/components/Header");
+    const html = renderToStaticMarkup(createElement(Header));
+    const btn = /<button [^>]*aria-label="選單"[^>]*>/.exec(html)?.[0] ?? "";
+    expect(btn).not.toBe("");
+    expect(btn).toMatch(/\bw-11\b/);
+    expect(btn).toMatch(/\bh-11\b/);
+    expect(btn).toMatch(/aria-expanded="false"/);
+  });
+
+  it("共用尺寸是 48px 高（min-h-12）、18px 字（text-body-lg）", async () => {
+    const { MOBILE_MENU_ITEM } = await import("@/components/Header");
+    expect(MOBILE_MENU_ITEM.split(" ")).toEqual(expect.arrayContaining(["min-h-12", "text-body-lg"]));
+  });
+
+  it("選單裡每一項都套用共用尺寸，沒有哪一項還留著舊的小尺寸", () => {
+    // 手機選單要點 ☰ 才出現，靜態算繪看不到；改看原始碼
+    const s = src();
+    const start = s.indexOf("{/* Mobile Nav */}");
+    expect(start).toBeGreaterThan(0);
+    const mobile = s.slice(start);
+    // 導覽連結、AI 茶葉顧問、會員、登出、登入，共 5 處
+    expect(mobile.match(/\$\{MOBILE_MENU_ITEM\}/g)?.length).toBe(5);
+    expect(mobile).not.toMatch(/py-2\.5/);
+    expect(mobile).not.toMatch(/\btext-label\b/);
+  });
+});

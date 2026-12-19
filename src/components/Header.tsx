@@ -10,6 +10,17 @@ import { NAV_ITEMS, isNavActive } from "@/lib/site-nav";
 import LanguageSwitcher, { QuickLocaleSwitcher } from "@/components/LanguageSwitcher";
 import { useTranslations, useLocale } from "next-intl";
 
+/**
+ * 手機選單每一項共用的尺寸（2026-12-19 業主決定：客群有不少中老年人）：
+ * - 字級比一般內文大一階：text-body（16px）→ text-body-lg（18px）
+ * - 點擊區至少 48px 高（Material 建議 48dp），用 min-h 加 padding 撐，
+ *   不靠行高（docs/design-system.md 2.1.4）
+ * 選單裡的每一項都要套這組，包括導覽連結、AI 茶葉顧問、會員、登入、登出，
+ * 不然同一份清單會一項大一項小。
+ */
+export const MOBILE_MENU_ITEM =
+  "flex items-center min-h-12 py-2 px-2 text-body-lg rounded-inline transition-colors duration-base ease-standard";
+
 export default function Header() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
@@ -213,10 +224,13 @@ export default function Header() {
             </Link>
 
             {/* Mobile hamburger */}
+            {/* 點擊區 44×44px（Apple 建議 44pt）。原本 p-2＋22px 圖示只有 38px，
+                手指大一點的人容易點到旁邊的購物車 */}
             <button
               onClick={() => setIsMenuOpen(!isMenuOpen)}
-              className="lg:hidden p-2 text-tea-text"
+              className="lg:hidden inline-flex items-center justify-center w-11 h-11 text-tea-text"
               aria-label={t("menu")}
+              aria-expanded={isMenuOpen}
             >
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
                 {isMenuOpen ? (
@@ -241,7 +255,7 @@ export default function Header() {
                 key={link.label}
                 href={link.href}
                 aria-current={link.active ? "page" : undefined}
-                className={`block py-2.5 px-2 rounded-inline transition-colors duration-base ease-standard ${
+                className={`${MOBILE_MENU_ITEM} ${
                   // 目前頁：與桌機同樣是互動綠＋底線，另加 hover 用的淡綠底讓整行看得出來。
                   // green-ink 壓在 green-mist 上 4.56，過 AA
                   link.active
@@ -255,13 +269,13 @@ export default function Header() {
             ))}
             {/* AI 茶葉顧問 */}
             <button
-              className="flex items-center gap-2 w-full py-2.5 px-2 text-tea-text-muted hover:text-tea-green-ink hover:bg-tea-green-mist rounded-inline transition-colors duration-base ease-standard"
+              className={`${MOBILE_MENU_ITEM} gap-2 w-full text-tea-text-muted hover:text-tea-green-ink hover:bg-tea-green-mist`}
               onClick={() => {
                 setIsMenuOpen(false);
                 window.dispatchEvent(new Event("open-chat-widget"));
               }}
             >
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="flex-shrink-0">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="flex-shrink-0">
                 <path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z" />
               </svg>
               {t("nav.chatAssistant")}
@@ -271,14 +285,14 @@ export default function Header() {
                 <>
                   <Link
                     href={lp("/account")}
-                    className="block py-2.5 px-2 text-tea-text-muted hover:text-tea-green-ink hover:bg-tea-green-mist rounded-inline transition-colors duration-base ease-standard"
+                    className={`${MOBILE_MENU_ITEM} text-tea-text-muted hover:text-tea-green-ink hover:bg-tea-green-mist`}
                     onClick={() => setIsMenuOpen(false)}
                   >
                     {t("user.memberCenter", { name: displayName })}
                   </Link>
                   <button
                     onClick={() => { handleLogout(); setIsMenuOpen(false); }}
-                    className="block w-full text-left py-2.5 px-2 text-rose-400 hover:bg-rose-50 rounded-inline transition-colors duration-base ease-standard text-label"
+                    className={`${MOBILE_MENU_ITEM} w-full text-left text-rose-400 hover:bg-rose-50`}
                   >
                     {t("user.logout")}
                   </button>
@@ -286,7 +300,7 @@ export default function Header() {
               ) : (
                 <Link
                   href={lp("/auth/login")}
-                  className="block py-2.5 px-2 text-tea-text-muted hover:text-tea-green-ink hover:bg-tea-green-mist rounded-inline transition-colors duration-base ease-standard"
+                  className={`${MOBILE_MENU_ITEM} text-tea-text-muted hover:text-tea-green-ink hover:bg-tea-green-mist`}
                   onClick={() => setIsMenuOpen(false)}
                 >
                   {t("user.loginRegister")}
