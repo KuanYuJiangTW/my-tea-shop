@@ -1,7 +1,8 @@
 import { NextRequest } from "next/server";
 import Stripe from "stripe";
 import { supabase } from "@/lib/supabase";
-import { sendOrderEmails, type EmailOrderData } from "@/lib/email";
+import { sendOrderEmails, sendAdminPaidAfterCancelAlert, type EmailOrderData } from "@/lib/email";
+import { isDeadOrderStatus } from "@/lib/order-payment-state";
 import { decrementOrderItems } from "@/lib/order-bundles";
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!);
@@ -54,6 +55,21 @@ export async function POST(req: NextRequest) {
     }
 
     if (order) {
+      // 訂單已取消（openspec: paid-after-cancel-guard）：錢已經進來、擋不下來。
+      // 上面已如實記為 paid（重送的通知因此不會再進到這裡），但不扣庫存、不寄確認信，改通知業主退款。
+      if (isDeadOrderStatus(order.order_status)) {
+        console.error("Stripe 付款完成時訂單已取消，需人工退款:", order.id);
+        await sendAdminPaidAfterCancelAlert({
+          kind:          "order",
+          id:            order.id,
+          provider:      "Stripe",
+          amount:        order.total_amount,
+          customerName:  order.customer_name,
+          customerEmail: order.customer_email,
+        }).catch(console.error);
+        return new Response("OK", { status: 200 });
+      }
+
       // Deduct stock (atomic)
       const orderItems = order.items as { productId: number; quantity: number; spec: string }[];
       // 組合走 decrement_bundle_stock（單一交易），單品走 decrement_stock

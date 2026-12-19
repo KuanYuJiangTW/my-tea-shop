@@ -6,6 +6,7 @@ import { Suspense, useEffect, useRef, useState } from "react";
 import { useAuth } from "@/context/AuthContext";
 import { useCart } from "@/context/CartContext";
 import { useLocale, useTranslations } from "next-intl";
+import { ORDER_CANCELLED_CODE, PAID_AFTER_CANCEL_CODE } from "@/lib/order-payment-state";
 
 /**
  * 付款等待畫面。用在兩個地方：PayPal capture 期間，以及 `<Suspense>` 的 fallback。
@@ -64,6 +65,8 @@ function ResultContent() {
   const [paypalCapturing, setPaypalCapturing] = useState(false);
   const [paypalSuccess, setPaypalSuccess] = useState(false);
   const [paypalError, setPaypalError] = useState("");
+  // capture 被拒的原因是「訂單已取消」時，失敗畫面改說清楚，不叫客人重試或取消
+  const [paypalErrorCode, setPaypalErrorCode] = useState<string | null>(null);
   const [paypalRetrying, setPaypalRetrying] = useState(false);
   const [paypalCancelling, setPaypalCancelling] = useState(false);
   const paypalCaptureRef = useRef(false);
@@ -91,6 +94,9 @@ function ResultContent() {
       .then(async (res) => {
         if (!res.ok) {
           const json = await res.json().catch(() => ({}));
+          if (json.code === ORDER_CANCELLED_CODE || json.code === PAID_AFTER_CANCEL_CODE) {
+            setPaypalErrorCode(json.code);
+          }
           throw new Error(json.error ?? "Capture failed");
         }
         setPaypalSuccess(true);
@@ -185,6 +191,14 @@ function ResultContent() {
 
   // PayPal capture failed
   if (paypalError && !paypalSuccess) {
+    const failTitle =
+      paypalErrorCode === ORDER_CANCELLED_CODE   ? t("paypalOrderCancelledTitle")
+      : paypalErrorCode === PAID_AFTER_CANCEL_CODE ? t("paypalPaidAfterCancelTitle")
+      : t("paypalCaptureFailed");
+    const failDesc =
+      paypalErrorCode === ORDER_CANCELLED_CODE   ? t("paypalOrderCancelledDesc")
+      : paypalErrorCode === PAID_AFTER_CANCEL_CODE ? t("paypalPaidAfterCancelDesc")
+      : t("paypalCaptureFailedDesc");
     return (
       <div className="min-h-screen bg-tea-cream-light flex items-center justify-center px-4">
         <div className="text-center max-w-md">
@@ -193,9 +207,12 @@ function ResultContent() {
               <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
             </svg>
           </div>
-          <h2 className="font-serif text-3xl font-normal text-tea-text mb-3 tracking-display">{t("paypalCaptureFailed")}</h2>
-          <p className="text-body text-tea-text-muted mb-2">{t("paypalCaptureFailedDesc")}</p>
-          <p className="text-red-400 text-label mb-6">{paypalError}</p>
+          <h2 className="font-serif text-3xl font-normal text-tea-text mb-3 tracking-display">{failTitle}</h2>
+          <p className="text-body text-tea-text-muted mb-2">{failDesc}</p>
+          {/* 已知原因時不再秀伺服器的英文錯誤字串 */}
+          {paypalErrorCode
+            ? <div className="mb-6" />
+            : <p className="text-red-400 text-label mb-6">{paypalError}</p>}
           <div className="flex flex-col sm:flex-row gap-3 justify-center">
             <Link href={lp("/")}
               className="bg-tea-text hover:bg-tea-text-deep text-white px-8 py-3.5 rounded-pill font-medium transition-colors duration-base ease-standard">

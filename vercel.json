@@ -29,6 +29,10 @@
       "schedule": "30 3 * * *"
     },
     {
+      "path": "/api/cron/expire-unpaid-orders",
+      "schedule": "45 2 * * *"
+    },
+    {
       "path": "/api/cron/coupon-expiry-notify",
       "schedule": "0 4 * * *"
     },
