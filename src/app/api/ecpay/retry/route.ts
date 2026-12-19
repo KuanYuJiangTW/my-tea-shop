@@ -81,7 +81,23 @@ export async function POST(req: NextRequest) {
   const itemName = orderItems.map(i => `${i.name} x${i.quantity}`).join("#").slice(0, 200);
 
   // Update trade number on the order
-  await supabase.from("orders").update({ ecpay_trade_no: tradeNo }).eq("id", order.id);
+  // 照舊覆寫：unpaid-order-expiry 靠它知道最後一次取號時間。舊代碼仍可能被繳，
+  // 所以下面的參數帶 CustomField1＝訂單 id，付款通知對不到編號時用它找回（openspec: ecpay-retry-old-code）。
+  // 條件式覆寫：上面讀到「未付款」之後，舊代碼的付款通知可能剛好先到、把訂單入帳並記下那組編號；
+  // 這時再蓋成新編號，之後的重送會被誤判成重複付款，客人還會拿到一組不該繳的新代碼
+  const { data: claimed, error: claimError } = await supabase
+    .from("orders")
+    .update({ ecpay_trade_no: tradeNo })
+    .eq("id", order.id)
+    .eq("payment_status", "pending")
+    .select("id")
+    .maybeSingle();
+  if (claimError) {
+    return NextResponse.json({ error: "重新付款失敗，請稍後再試" }, { status: 500 });
+  }
+  if (!claimed) {
+    return NextResponse.json({ error: "訂單已完成付款" }, { status: 400 });
+  }
 
   const base =
     req.headers.get("origin") ||
@@ -90,6 +106,7 @@ export async function POST(req: NextRequest) {
 
   const params: Record<string, string> = {
     ChoosePayment:     "ALL",
+    CustomField1:      order.id,
     EncryptType:       "1",
     ItemName:          itemName,
     MerchantID:        MERCHANT,

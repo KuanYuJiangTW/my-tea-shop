@@ -21,16 +21,26 @@ function createFakeSupabase() {
     rpcCalls: [] as { fn: string; args: Record<string, unknown> }[],
     /** 讓測試模擬某個表的寫入失敗 */
     failUpdatesOn: new Set<string>(),
+    /** 讓測試模擬某個表的查詢（select）失敗 */
+    failSelectsOn: new Set<string>(),
   };
 
   function from(table: string) {
     const rows = (state.tables[table] ??= []);
     const filters: ((r: Row) => boolean)[] = [];
-    let op: "select" | "update" | "delete" = "select";
+    let op: "select" | "update" | "delete" | "insert" = "select";
     let patch: Row = {};
+    let inserted: Row[] = [];
     const run = (): Result<Row[]> => {
       if (op === "update" && state.failUpdatesOn.has(table)) {
         return { data: [], error: { code: "XX000", message: `simulated update failure on ${table}` } };
+      }
+      if (op === "select" && state.failSelectsOn.has(table)) {
+        return { data: [], error: { code: "XX000", message: `simulated select failure on ${table}` } };
+      }
+      if (op === "insert") {
+        rows.push(...inserted);
+        return { data: inserted.map((r) => ({ ...r })), error: null, count: inserted.length };
       }
       const hit = rows.filter((r) => filters.every((f) => f(r)));
       if (op === "update") hit.forEach((r) => Object.assign(r, patch));
@@ -41,6 +51,12 @@ function createFakeSupabase() {
       select: () => q,
       update: (p: Row) => { op = "update"; patch = p; return q; },
       delete: () => { op = "delete"; return q; },
+      // 沒給 id 就補一個（對應資料表的 id 預設值）
+      insert: (r: Row | Row[]) => {
+        op = "insert";
+        inserted = (Array.isArray(r) ? r : [r]).map((x, i) => ({ ...x, id: x.id ?? `${table}-${rows.length + i + 1}` }));
+        return q;
+      },
       eq: (col: string, v: unknown) => { filters.push((r) => r[col] === v); return q; },
       is: (col: string, v: unknown) => { filters.push((r) => (r[col] ?? null) === v); return q; },
       in: (col: string, vs: unknown[]) => { filters.push((r) => vs.includes(r[col])); return q; },
@@ -69,6 +85,15 @@ function createFakeSupabase() {
     from,
     rpc: async (fn: string, args: Record<string, unknown>) => {
       state.rpcCalls.push({ fn, args });
+      if (fn === "check_rate_limit") {
+        // 與正式的 check_rate_limit 同語意：在 rate_limits 表原子遞增，回傳遞增後是否仍在上限內
+        // （不模擬視窗到期）。存在表裡，rateLimitReset 的 delete 才刪得到
+        const rows = (state.tables.rate_limits ??= []);
+        let row = rows.find((r) => r.key === args.p_key);
+        if (!row) rows.push((row = { key: args.p_key, count: 0 }));
+        row.count = Number(row.count) + 1;
+        return { data: Number(row.count) <= Number(args.p_max), error: null };
+      }
       return { data: true, error: null };
     },
   };
@@ -80,6 +105,7 @@ function createFakeSupabase() {
       state.tables = {};
       state.rpcCalls = [];
       state.failUpdatesOn = new Set();
+      state.failSelectsOn = new Set();
     },
     table(name: string): Row[] {
       return (state.tables[name] ??= []);

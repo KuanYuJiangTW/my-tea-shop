@@ -288,6 +288,8 @@ export async function POST(req: NextRequest) {
     ReturnURL:         `${base}/api/ecpay/return`,
     TotalAmount:       String(Math.round(totalAmount)),
     TradeDesc:         "WuJueTea",
+    // 訂單 id：客人之後若在會員中心重新取號，這組代碼的付款通知仍找得回訂單（openspec: ecpay-retry-old-code）
+    ...(orderData ? { CustomField1: orderData.id } : {}),
   };
 
   params.CheckMacValue = buildCheckMacValue(params);
