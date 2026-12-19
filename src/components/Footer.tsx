@@ -45,6 +45,7 @@ export default function Footer() {
                 { href: lp("/products"),    key: "products" },
                 { href: lp("/alishan-tea"), key: "alishan" },
                 { href: lp("/process"),     key: "process" },
+                { href: lp("/tea-guide"),   key: "teaGuide" },
                 { href: lp("/about"),       key: "about" },
                 { href: lp("/cart"),        key: "cart" },
               ].map((link) => (

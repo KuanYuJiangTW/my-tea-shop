@@ -24,6 +24,7 @@
       "products": "Products",
       "process": "Tea Process",
       "experiences": "Tea Experiences",
+      "teaGuide": "Tea Guide",
       "about": "About Us",
       "contact": "Contact",
       "chatAssistant": "AI Tea Consultant"
@@ -46,6 +47,7 @@
         "products": "Tea Products",
         "alishan": "Alishan Tea Guide",
         "process": "Tea Process",
+        "teaGuide": "Tea Guide",
         "about": "About Us",
         "cart": "Cart"
       },
@@ -121,6 +123,10 @@
       "title": "Tea Mountain Experiences",
       "tagline": "Step into the Alishan Meishan tea gardens and feel a leaf's story with your own hands",
       "viewAllCount": "View all {count} experiences"
+    },
+    "teaGuide": {
+      "sectionLabel": "Tea Guide",
+      "title": "Tea Notes"
     },
     "seasonal": {
       "label": "Seasonal — happening now",
@@ -252,6 +258,7 @@
     "altitude": "Altitude",
     "type": "Type",
     "moreTeas": "Other teas",
+    "brewLink": "How to brew this tea",
     "processLink": "See the tea process and where each tea comes from"
   },
   "experiences": {
