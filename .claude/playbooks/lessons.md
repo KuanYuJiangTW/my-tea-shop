@@ -191,6 +191,12 @@
 - 規則：本機任何 HTTPS 呼叫出現 `InvalidHTTPResponse`、chunked 解析錯誤或 MCP「Connected · tools fetch failed」時，先跑 `node -e` 的 `tls.connect(443, host)` 印 `getPeerCertificate().issuer`；是 Avast 就請使用者在 Avast「設定 → 一般 → 例外 → 網站／網域」加該網域，再重測，之後才懷疑客戶端或伺服器。
 - 去處：暫存於此；與 diagnosis.md 環境事實表的 Avast 那列同主題，下次精簡時合併進去。
 
+## 2026-12-19 桌面 App 開的 worktree 沒有 node_modules 也沒有 .env.local——tsc 照樣 exit 0 無輸出，build 卡在收集頁面資料
+- 情境：在 `.claude/worktrees/<名稱>` 裡跑 /verify。第一次 `npx tsc --noEmit` 沒有任何輸出、exit 0，但 worktree 根本沒有 `node_modules`（跑的不是專案裝的 TypeScript）；補上之後 `npm run build` 編譯與型別都過，卻在 Collecting page data 報 `supabaseUrl is required`（`.env.local` 不進 git）
+- 代價：差點把「沒輸出」當成型別檢查通過；build 白跑兩次（各約 3 分鐘），其中一次還混了 Google Fonts 單檔下載失敗的偶發錯誤，看起來像程式壞了
+- 規則：在 worktree 跑 /verify 前先 `ls node_modules/.bin/tsc .env.local`。缺 `node_modules` 且與主 checkout 的 `package-lock.json` 相同時，用 `cmd //c "mklink /J node_modules C:\Users\Koung\my-tea-shop\node_modules"` 借用（C 槽空間有限，不要 `npm ci`）；缺 `.env.local` 就從主 checkout 複製，先 `git check-ignore -v .env.local` 確認會被忽略。tsc 通過要附 `npx tsc --version` 與 `--listFilesOnly | grep -c <改過的路徑>` 才算有鑑別力。收尾時 `cmd //c rmdir node_modules`（只刪連結，不會動到主 checkout）並刪掉 `.env.local`
+- 去處：暫存於此（JUDG-8「exit 0 不是證據」的又一例；環境事實下次精簡時併入 diagnosis.md 事實表）
+
 ## 已歸檔（2026-08-06 精簡 18 條；08-15 再 2 條；08-25 再 17 條；08-27 再 15 條；09-04 再 14 條）
 
 > 過時、已升格為正式規則、或屬於一次性環境事實的條目壓成一行。原文見 git 歷史。
