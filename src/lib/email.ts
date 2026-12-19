@@ -1219,6 +1219,157 @@ export async function sendAdminSessionCancelNotice(data: {
   });
 }
 
+// ─── 未付款線上訂單：第 1 天提醒、第 8 天自動取消（openspec: unpaid-order-expiry）──────
+
+export interface UnpaidOrderEmailData {
+  orderId:       string;
+  customerName:  string;
+  customerEmail: string;
+  paymentMethod: "online" | "paypal";
+  totalAmount:   number;
+  /** 國際訂單寄英文（網站目前只有國際單走英文介面） */
+  isEn:          boolean;
+}
+
+function siteBase(): string {
+  return process.env.NEXT_PUBLIC_BASE_URL ?? "https://taiwantea.store";
+}
+
+/** 兩封信共用的版型（與預約取消信同一套配色） */
+function unpaidOrderLayout(p: {
+  isEn: boolean; badge: string; badgeBg: string; badgeFg: string;
+  title: string; intro: string; body: string; buttonLabel: string; buttonUrl: string;
+}): string {
+  const footer = p.isEn
+    ? `<p style="margin:0 0 4px;font-size:13px;color:#7D9B84;font-weight:600;">Wu Jue Tea</p>
+          <p style="margin:0 0 4px;font-size:12px;color:#9CA89E;">No. 19-2, Lane 8, Taixing Village, Meishan Township, Chiayi County, Taiwan</p>
+          <p style="margin:0;font-size:12px;color:#9CA89E;">Tel: +886 972-619-391</p>`
+    : `<p style="margin:0 0 4px;font-size:13px;color:#7D9B84;font-weight:600;">霧抉茶</p>
+          <p style="margin:0 0 4px;font-size:12px;color:#9CA89E;">嘉義縣梅山鄉太興村8鄰溪頭19號之2</p>
+          <p style="margin:0;font-size:12px;color:#9CA89E;">電話：0972-619-391</p>`;
+  return `<!DOCTYPE html>
+<html lang="${p.isEn ? "en" : "zh-TW"}">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
+<body style="margin:0;padding:0;background:#F5F0E8;font-family:'Helvetica Neue',Arial,sans-serif;">
+  <table width="100%" cellpadding="0" cellspacing="0" style="background:#F5F0E8;padding:40px 20px;">
+    <tr><td align="center">
+      <table width="100%" cellpadding="0" cellspacing="0" style="max-width:580px;">
+        <tr><td style="background:#3D4A42;border-radius:16px 16px 0 0;padding:36px 40px;text-align:center;">
+          <div style="font-size:28px;font-weight:700;color:#C8DDD0;letter-spacing:4px;margin-bottom:4px;">霧抉茶</div>
+          <div style="font-size:11px;color:#7D9B84;letter-spacing:3px;text-transform:uppercase;">Wu Jue Tea</div>
+        </td></tr>
+        <tr><td style="background:#ffffff;padding:40px;">
+          <div style="display:inline-block;background:${p.badgeBg};color:${p.badgeFg};font-size:12px;font-weight:700;letter-spacing:2px;padding:6px 14px;border-radius:20px;margin-bottom:20px;">${p.badge}</div>
+          <h2 style="margin:0 0 8px;font-size:22px;color:#3D4A42;">${p.title}</h2>
+          <p style="margin:0 0 24px;color:#6B7B6E;font-size:14px;line-height:1.7;">${p.intro}</p>
+          ${p.body}
+          <div style="text-align:center;margin-top:28px;">
+            <a href="${p.buttonUrl}" style="display:inline-block;background:#3D4A42;color:#ffffff;text-decoration:none;font-size:14px;font-weight:600;padding:12px 28px;border-radius:999px;">${p.buttonLabel}</a>
+          </div>
+        </td></tr>
+        <tr><td style="background:#F5F0E8;border-radius:0 0 16px 16px;padding:24px 40px;text-align:center;">
+          ${footer}
+        </td></tr>
+      </table>
+    </td></tr>
+  </table>
+</body>
+</html>`;
+}
+
+const noteBox = (html: string, accent = "#7D9B84") =>
+  `<div style="background:#F0F6F1;border-radius:10px;border-left:3px solid ${accent};padding:16px 20px;margin-bottom:16px;">
+            <p style="margin:0;font-size:13px;color:#3D4A42;line-height:1.7;">${html}</p>
+          </div>`;
+
+// 下單（或最後一次取得繳費代碼）滿 24 小時還沒付款時寄一次。
+// 綠界那段的重點是「有代碼就直接繳，不要再按重新付款」：重新付款會重新取號、覆寫交易編號，
+// 拿舊代碼繳的錢目前對不到訂單（見 openspec unpaid-order-expiry「不在範圍」）。
+export async function sendOrderPaymentReminderEmail(data: UnpaidOrderEmailData) {
+  const { isEn } = data;
+  const safeName = escapeHtml(data.customerName);
+  const no       = `#${shortId(data.orderId)}`;
+  const amount   = `NT$ ${data.totalAmount.toLocaleString()}`;
+  const ordersUrl = `${siteBase()}${isEn ? "/en" : ""}/account?tab=orders`;
+
+  const howToPay = data.paymentMethod === "online"
+    ? (isEn
+      ? noteBox(`<strong>Already have a convenience-store payment code or ATM account number from ECPay?</strong> Just pay with it — no need to click "Retry Payment", which issues a new code. ECPay payment codes are valid for 7 days (convenience store) or 3 days (ATM).`, "#f59e0b")
+        + noteBox(`Don't have a code yet, or want to pay by card instead? Go to My Orders and click "Retry Payment".`)
+      : noteBox(`<strong>已經在綠界取得超商代碼或 ATM 轉帳帳號了嗎？</strong>請直接用它繳費即可，<strong>不需要再按「重新付款」</strong>——重新付款會產生一組新的代碼。綠界的繳費期限：超商代碼與超商條碼 7 天、ATM 3 天。`, "#f59e0b")
+        + noteBox(`還沒取得代碼、或想改用信用卡：請到會員中心的訂單頁按「重新付款」。`))
+    : (isEn
+      ? noteBox(`If the PayPal window was closed before you finished, go to My Orders and click "Retry Payment" to open a new one.`)
+      : noteBox(`PayPal 付款視窗如果被關掉了，請到會員中心的訂單頁按「重新付款」，會開啟新的付款視窗。`));
+
+  const expiryNote = isEn
+    ? `<p style="margin:8px 0 0;font-size:12px;color:#9CA89E;line-height:1.7;">Orders that remain unpaid 8 days after they are placed are cancelled automatically, and any points or coupons used are returned to your account. If you no longer want this order, no action is needed.</p>`
+    : `<p style="margin:8px 0 0;font-size:12px;color:#9CA89E;line-height:1.7;">訂單在下單（或最後一次取得繳費代碼）後 8 天內仍未付款，系統會自動取消，並退回您使用的點數與折價券。如果不需要這筆訂單，不必做任何事。</p>`;
+
+  const html = unpaidOrderLayout({
+    isEn,
+    badge:   isEn ? "PAYMENT PENDING" : "尚未付款",
+    badgeBg: "#FEF3C7", badgeFg: "#92400E",
+    title:   isEn ? "Your order is awaiting payment" : "您的訂單還沒有完成付款",
+    intro:   isEn
+      ? `Hi ${safeName}, we haven't received payment for your order <strong>${no}</strong> (${amount}) yet.`
+      : `親愛的 ${safeName}，您的訂單 <strong>${no}</strong>（${amount}）還沒有完成付款。`,
+    body:        howToPay + expiryNote,
+    buttonLabel: isEn ? "Go to My Orders" : "前往我的訂單",
+    buttonUrl:   ordersUrl,
+  });
+
+  await getResend().emails.send({
+    from:    FROM,
+    to:      data.customerEmail,
+    subject: isEn
+      ? `[Wu Jue Tea] Your order ${no} is awaiting payment`
+      : `【霧抉茶】您的訂單 ${no} 尚未完成付款`,
+    html,
+  });
+}
+
+// 起算點滿 8 天仍未付款、系統自動取消後寄出。
+// 客人收不到回信（寄件人是 noreply），所以「其實已經付款」導向電話與聯絡表單。
+export async function sendOrderAutoCancelledEmail(data: UnpaidOrderEmailData & { returnedPointsOrCoupon: boolean }) {
+  const { isEn } = data;
+  const safeName = escapeHtml(data.customerName);
+  const no       = `#${shortId(data.orderId)}`;
+  const amount   = `NT$ ${data.totalAmount.toLocaleString()}`;
+  const lp       = isEn ? "/en" : "";
+
+  const returned = data.returnedPointsOrCoupon
+    ? noteBox(isEn
+      ? "The points and coupons used on this order have been returned to your account for your next purchase."
+      : "這筆訂單使用的點數與折價券已經退回您的帳戶，下次購物可以再使用。")
+    : "";
+  const alreadyPaid = noteBox(isEn
+    ? `Already paid? Please <a href="${siteBase()}/en/contact" style="color:#3D4A42;">contact us</a> or call +886 972-619-391 and we'll sort it out right away.`
+    : `如果您其實已經付款了，請<a href="${siteBase()}/contact" style="color:#3D4A42;">聯絡我們</a>或來電 0972-619-391，我們會盡快為您處理。`, "#f59e0b");
+
+  const html = unpaidOrderLayout({
+    isEn,
+    badge:   isEn ? "ORDER CANCELLED" : "訂單已取消",
+    badgeBg: "#FEE2E2", badgeFg: "#991B1B",
+    title:   isEn ? "Your unpaid order has been cancelled" : "您的訂單已自動取消",
+    intro:   isEn
+      ? `Hi ${safeName}, your order <strong>${no}</strong> (${amount}) wasn't paid within 8 days, so it has been cancelled automatically. You're welcome to place a new order anytime.`
+      : `親愛的 ${safeName}，您的訂單 <strong>${no}</strong>（${amount}）超過 8 天沒有完成付款，系統已自動取消。如果還想購買，歡迎重新下單。`,
+    body:        returned + alreadyPaid,
+    buttonLabel: isEn ? "Visit the Shop" : "回到商店",
+    buttonUrl:   `${siteBase()}${lp}/products`,
+  });
+
+  await getResend().emails.send({
+    from:    FROM,
+    to:      data.customerEmail,
+    subject: isEn
+      ? `[Wu Jue Tea] Order ${no} cancelled (unpaid)`
+      : `【霧抉茶】訂單 ${no} 已自動取消（逾期未付款）`,
+    html,
+  });
+}
+
 // ─── 已取消的訂單／預約收到付款（openspec: paid-after-cancel-guard）─────────────
 
 // 客人取消後才在 PayPal 按付款、或過幾天才去超商繳費時，錢已經進了金流商，

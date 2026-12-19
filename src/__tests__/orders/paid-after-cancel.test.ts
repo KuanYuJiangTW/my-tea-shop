@@ -20,65 +20,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const h = vi.hoisted(() => {
   process.env.STRIPE_SECRET_KEY = "sk_test_fake";
   process.env.STRIPE_WEBHOOK_SECRET = "whsec_test_fake";
-
-  type Row = Record<string, unknown>;
-  type Err = { code: string; message: string } | null;
-  type Result<T> = { data: T; error: Err; count?: number };
-
-  const state = {
-    tables: {} as Record<string, Row[]>,
-    rpcCalls: [] as { fn: string; args: Record<string, unknown> }[],
-    user: { id: "user-1" } as { id: string } | null,
-  };
-
-  // 只實作路由用得到的 PostgREST 子集合：select / update / delete + eq / is + single / maybeSingle / await
-  function from(table: string) {
-    const rows = (state.tables[table] ??= []);
-    const filters: ((r: Row) => boolean)[] = [];
-    let op: "select" | "update" | "delete" = "select";
-    let patch: Row = {};
-    const run = (): Row[] => {
-      const hit = rows.filter((r) => filters.every((f) => f(r)));
-      if (op === "update") hit.forEach((r) => Object.assign(r, patch));
-      if (op === "delete") hit.forEach((r) => rows.splice(rows.indexOf(r), 1));
-      return hit.map((r) => ({ ...r }));
-    };
-    const q = {
-      select: () => q,
-      update: (p: Row) => { op = "update"; patch = p; return q; },
-      delete: () => { op = "delete"; return q; },
-      eq: (col: string, v: unknown) => { filters.push((r) => r[col] === v); return q; },
-      is: (col: string, v: unknown) => { filters.push((r) => (r[col] ?? null) === v); return q; },
-      single: async (): Promise<Result<Row | null>> => {
-        const hit = run();
-        return hit.length === 1
-          ? { data: hit[0], error: null }
-          : { data: null, error: { code: "PGRST116", message: `expected 1 row, got ${hit.length}` } };
-      },
-      maybeSingle: async (): Promise<Result<Row | null>> => ({ data: run()[0] ?? null, error: null }),
-      then<A = Result<Row[]>, B = never>(
-        onOk?: ((v: Result<Row[]>) => A | PromiseLike<A>) | null,
-        onErr?: ((e: unknown) => B | PromiseLike<B>) | null,
-      ): Promise<A | B> {
-        return Promise.resolve()
-          .then((): Result<Row[]> => { const hit = run(); return { data: hit, error: null, count: hit.length }; })
-          .then(onOk, onErr);
-      },
-    };
-    return q;
-  }
-
-  const client = {
-    from,
-    rpc: async (fn: string, args: Record<string, unknown>) => {
-      state.rpcCalls.push({ fn, args });
-      return { data: true, error: null };
-    },
-  };
-
   return {
-    state,
-    client,
+    user:          { id: "user-1" } as { id: string } | null,
     alert:         vi.fn(),
     orderEmails:   vi.fn(),
     bookingEmails: vi.fn(),
@@ -89,10 +32,10 @@ const h = vi.hoisted(() => {
   };
 });
 
-vi.mock("@/lib/supabase", () => ({ supabase: h.client }));
+vi.mock("@/lib/supabase", async () => ({ supabase: (await import("../helpers/fake-supabase")).fakeDb.client }));
 vi.mock("@/lib/supabase-server", () => ({
   createSupabaseServerClient: async () => ({
-    auth: { getUser: async () => ({ data: { user: h.state.user } }) },
+    auth: { getUser: async () => ({ data: { user: h.user } }) },
   }),
 }));
 vi.mock("@/lib/email", () => ({
@@ -129,6 +72,7 @@ import { POST as stripeWebhook } from "@/app/api/stripe/webhook/route";
 import { POST as customerCancel } from "@/app/api/orders/[id]/cancel/route";
 import { PATCH as adminPatch } from "@/app/api/admin/orders/[id]/route";
 import { processPayPalCapture } from "@/lib/paypal";
+import { fakeDb } from "../helpers/fake-supabase";
 
 // ─── 假資料 ────────────────────────────────────────────────────────────────
 
@@ -172,9 +116,9 @@ function booking(over: Record<string, unknown> = {}) {
   };
 }
 
-const orderRow   = () => h.state.tables.orders[0];
-const bookingRow = () => h.state.tables.experience_bookings[0];
-const stockRestores = () => h.state.rpcCalls.filter((c) => c.fn === "increment_stock");
+const orderRow   = () => fakeDb.state.tables.orders[0];
+const bookingRow = () => fakeDb.state.tables.experience_bookings[0];
+const stockRestores = () => fakeDb.state.rpcCalls.filter((c) => c.fn === "increment_stock");
 const paypalCaptureCalls = () =>
   h.fetch.mock.calls.filter(([url]) => String(url).includes("/capture"));
 
@@ -231,9 +175,8 @@ const stripePaid = (orderId: string) => new NextRequest("https://taiwantea.store
 let onPayPalCapture: () => void = () => {};
 
 beforeEach(() => {
-  h.state.tables = {};
-  h.state.rpcCalls = [];
-  h.state.user = { id: "user-1" };
+  fakeDb.reset();
+  h.user = { id: "user-1" };
   for (const m of [h.alert, h.orderEmails, h.bookingEmails, h.refundPoints, h.convert, h.fetch]) {
     m.mockReset();
   }
@@ -258,7 +201,7 @@ beforeEach(() => {
 
 describe("PayPal：已取消的訂單不請款", () => {
   it("客人在本站取消後回 PayPal 按付款 → capture 被拒（409 ORDER_CANCELLED），PayPal 沒被請款", async () => {
-    h.state.tables.orders = [order()];
+    fakeDb.state.tables.orders = [order()];
 
     const cancelRes = await customerCancel(json("https://taiwantea.store/api/orders/order-1/cancel", {}), idCtx("order-1"));
     expect(cancelRes.status).toBe(200);
@@ -276,7 +219,7 @@ describe("PayPal：已取消的訂單不請款", () => {
   });
 
   it("正常訂單照常請款、扣庫存、寄確認信（防護沒有誤傷）", async () => {
-    h.state.tables.orders = [order()];
+    fakeDb.state.tables.orders = [order()];
 
     const res = await paypalCapture(json("https://taiwantea.store/api/paypal/capture", { paypalOrderId: "PP-1" }));
     expect(res.status).toBe(200);
@@ -288,7 +231,7 @@ describe("PayPal：已取消的訂單不請款", () => {
   });
 
   it("請款途中訂單被取消（競態）→ 記為 paid、不扣庫存不寄信、通知業主一次；重新整理結果頁仍顯示已取消", async () => {
-    h.state.tables.orders = [order()];
+    fakeDb.state.tables.orders = [order()];
     // 檢查時還沒取消，PayPal 回應前一刻客人在另一個分頁按了取消
     onPayPalCapture = () => { orderRow().order_status = "cancelled"; };
 
@@ -312,7 +255,7 @@ describe("PayPal：已取消的訂單不請款", () => {
   });
 
   it("processPayPalCapture 本身遇到「已付款但已取消」→ 回 paidAfterCancel，不請款、不重寄警示（路由外的最後一道防線）", async () => {
-    h.state.tables.orders = [order({ order_status: "cancelled", payment_status: "paid" })];
+    fakeDb.state.tables.orders = [order({ order_status: "cancelled", payment_status: "paid" })];
 
     const result = await processPayPalCapture("order-1", "PP-1");
     expect(result).toEqual({ success: false, paidAfterCancel: true });
@@ -321,7 +264,7 @@ describe("PayPal：已取消的訂單不請款", () => {
   });
 
   it("webhook CHECKOUT.ORDER.APPROVED 遇到已取消訂單 → 不請款", async () => {
-    h.state.tables.orders = [order({ order_status: "cancelled" })];
+    fakeDb.state.tables.orders = [order({ order_status: "cancelled" })];
 
     const res = await paypalWebhook(paypalEvent("CHECKOUT.ORDER.APPROVED"));
     expect(res.status).toBe(200);
@@ -331,7 +274,7 @@ describe("PayPal：已取消的訂單不請款", () => {
   });
 
   it("webhook PAYMENT.CAPTURE.COMPLETED 遇到已取消訂單 → 記為 paid、通知業主；重送不再通知", async () => {
-    h.state.tables.orders = [order({ order_status: "cancelled" })];
+    fakeDb.state.tables.orders = [order({ order_status: "cancelled" })];
 
     const res = await paypalWebhook(paypalEvent("PAYMENT.CAPTURE.COMPLETED"));
     expect(res.status).toBe(200);
@@ -351,14 +294,14 @@ describe("PayPal：已取消的訂單不請款", () => {
 
 describe("綠界：已取消的訂單收到付款", () => {
   it("簽章不對的通知照樣被拒（確認下面的測試真的有通過驗章，不是空轉）", async () => {
-    h.state.tables.orders = [order({ payment_method: "online" })];
+    fakeDb.state.tables.orders = [order({ payment_method: "online" })];
     const res = await ecpayReturn(ecpayRequest({ MerchantTradeNo: "T20261219001", RtnCode: "1" }, { badMac: true }));
     expect(await res.text()).toBe("0|CheckMacValue Error");
     expect(orderRow().payment_status).toBe("pending");
   });
 
   it("訂單已取消 → 記為 paid、不扣庫存不寄確認信、通知業主；重送不再通知", async () => {
-    h.state.tables.orders = [order({ payment_method: "online", order_status: "cancelled" })];
+    fakeDb.state.tables.orders = [order({ payment_method: "online", order_status: "cancelled" })];
 
     const res = await ecpayReturn(ecpayPaid("T20261219001", 1260));
     expect(await res.text()).toBe("1|OK");
@@ -376,14 +319,14 @@ describe("綠界：已取消的訂單收到付款", () => {
   });
 
   it("系統判定失敗的訂單（failed）比照已取消處理", async () => {
-    h.state.tables.orders = [order({ payment_method: "online", order_status: "failed" })];
+    fakeDb.state.tables.orders = [order({ payment_method: "online", order_status: "failed" })];
     await ecpayReturn(ecpayPaid("T20261219001", 1260));
     expect(h.decrement).not.toHaveBeenCalled();
     expect(h.alert).toHaveBeenCalledTimes(1);
   });
 
   it("正常訂單照常扣庫存、寄確認信", async () => {
-    h.state.tables.orders = [order({ payment_method: "online" })];
+    fakeDb.state.tables.orders = [order({ payment_method: "online" })];
 
     const res = await ecpayReturn(ecpayPaid("T20261219001", 1260));
     expect(await res.text()).toBe("1|OK");
@@ -398,7 +341,7 @@ describe("綠界：已取消的訂單收到付款", () => {
 
 describe("綠界：已取消的預約收到付款", () => {
   it("逾期自動取消後才繳費 → 記 paid_at、轉待退款（金額＝實收）、狀態維持已取消、通知業主；重送不再通知", async () => {
-    h.state.tables.experience_bookings = [booking({
+    fakeDb.state.tables.experience_bookings = [booking({
       status: "cancelled", cancelled_at: "2026-12-18T00:00:00Z", refund_status: "none", refund_amount: 0,
     })];
 
@@ -419,14 +362,14 @@ describe("綠界：已取消的預約收到付款", () => {
   });
 
   it("通知裡金額是空的 → 待退款金額記 null（＝全額），不是 0", async () => {
-    h.state.tables.experience_bookings = [booking({ status: "cancelled", refund_amount: 0 })];
+    fakeDb.state.tables.experience_bookings = [booking({ status: "cancelled", refund_amount: 0 })];
     await ecpayReturn(ecpayRequest({ MerchantTradeNo: "B20261219001", RtnCode: "1", TradeAmt: "" }));
     expect(bookingRow()).toMatchObject({ refund_status: "pending", refund_amount: null });
     expect(h.alert).toHaveBeenCalledWith(expect.objectContaining({ amount: null }));
   });
 
   it("付款後才取消的預約（本來就有 paid_at）收到重送通知 → 不動、不通知", async () => {
-    h.state.tables.experience_bookings = [booking({
+    fakeDb.state.tables.experience_bookings = [booking({
       status: "cancelled", paid_at: "2026-12-10T00:00:00Z", refund_status: "pending", refund_amount: 800,
     })];
 
@@ -436,7 +379,7 @@ describe("綠界：已取消的預約收到付款", () => {
   });
 
   it("正常待付款預約照常確認、寄信", async () => {
-    h.state.tables.experience_bookings = [booking()];
+    fakeDb.state.tables.experience_bookings = [booking()];
 
     const res = await ecpayReturn(ecpayPaid("B20261219001", 1600));
     expect(await res.text()).toBe("1|OK");
@@ -451,7 +394,7 @@ describe("綠界：已取消的預約收到付款", () => {
 
 describe("Stripe：已取消的訂單收到付款", () => {
   it("訂單已取消 → 記為 paid、不扣庫存不寄信、通知業主；重送不再通知", async () => {
-    h.state.tables.orders = [order({ payment_method: "online", order_status: "cancelled" })];
+    fakeDb.state.tables.orders = [order({ payment_method: "online", order_status: "cancelled" })];
 
     const res = await stripeWebhook(stripePaid("order-1"));
     expect(res.status).toBe(200);
@@ -466,7 +409,7 @@ describe("Stripe：已取消的訂單收到付款", () => {
   });
 
   it("正常訂單照常扣庫存、寄信", async () => {
-    h.state.tables.orders = [order({ payment_method: "online" })];
+    fakeDb.state.tables.orders = [order({ payment_method: "online" })];
     await stripeWebhook(stripePaid("order-1"));
     expect(h.decrement).toHaveBeenCalledTimes(1);
     expect(h.orderEmails).toHaveBeenCalledTimes(1);
@@ -484,7 +427,7 @@ describe("後台取消：只有真的扣過庫存的訂單才回補", () => {
     ["PayPal", "paypal"],
     ["綠界（enum 記為 online）", "online"],
   ])("未付款的 %s 訂單 → 不回補（從沒扣過）", async (_label, method) => {
-    h.state.tables.orders = [order({ payment_method: method, payment_status: "pending" })];
+    fakeDb.state.tables.orders = [order({ payment_method: method, payment_status: "pending" })];
 
     const res = await adminCancel();
     expect(res.status).toBe(200);
@@ -494,26 +437,26 @@ describe("後台取消：只有真的扣過庫存的訂單才回補", () => {
   });
 
   it("已付款的線上訂單 → 回補", async () => {
-    h.state.tables.orders = [order({ payment_method: "online", payment_status: "paid" })];
+    fakeDb.state.tables.orders = [order({ payment_method: "online", payment_status: "paid" })];
     await adminCancel();
     expect(stockRestores()).toEqual([{ fn: "increment_stock", args: { p_id: 7, qty: 2, spec: "150g" } }]);
   });
 
   it("會員的貨到付款訂單 → 回補", async () => {
-    h.state.tables.orders = [order({ payment_method: "cod", payment_status: "pending" })];
+    fakeDb.state.tables.orders = [order({ payment_method: "cod", payment_status: "pending" })];
     await adminCancel();
     expect(stockRestores()).toHaveLength(1);
   });
 
   it("訪客的貨到付款訂單 → 也要回補（以前包在會員判斷裡而漏掉）；訪客沒有點數可退", async () => {
-    h.state.tables.orders = [order({ user_id: null, payment_method: "cod", payment_status: "pending" })];
+    fakeDb.state.tables.orders = [order({ user_id: null, payment_method: "cod", payment_status: "pending" })];
     await adminCancel();
     expect(stockRestores()).toHaveLength(1);
     expect(h.refundPoints).not.toHaveBeenCalled();
   });
 
   it("已經是取消狀態再按一次 → 不重複回補", async () => {
-    h.state.tables.orders = [order({ payment_method: "cod", order_status: "cancelled" })];
+    fakeDb.state.tables.orders = [order({ payment_method: "cod", order_status: "cancelled" })];
     await adminCancel();
     expect(stockRestores()).toHaveLength(0);
   });
