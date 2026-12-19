@@ -82,6 +82,18 @@ OpenSpec 的 `changes/` 只有兩種狀態：**在做**、**做完歸檔**。
 
 **開工訊號**：茶山行程（#6）或任何詢價制頁面上線之前；再漏一次詢問就提前。
 
+### 8. `stripe-international` — Stripe 開通與國際配送
+
+**來源**：`paypal-payment-guards`（2026-09-01）的「不在這次範圍」；2026-12-19 歸檔時移來。尚無提案。
+
+國際單目前只開 PayPal，這是業主的刻意決策（綠界介面對英語客人不友善）。Stripe 開通不是翻開關：
+- `src/app/api/stripe/checkout/route.ts` 只收 `home`／`cvs`，會擋掉 `international`
+- 結帳頁 `CheckoutClient.tsx` 的付款選項沒有 `stripe`（型別有、UI 沒放）
+- 要把 `paypal/create-order` 的國際地址驗證＋運費計算搬過去
+- 未付款排程 `expire-unpaid-orders` 只分綠界／PayPal：Stripe 單的 `payment_method` 也是 `online`、交易編號 `S` 開頭，會被當綠界單、提醒信講超商代碼——要加 Stripe 分支
+
+**開工訊號**：業主的 Stripe 申請核准。
+
 ---
 
 ## 已從 backlog 畢業
