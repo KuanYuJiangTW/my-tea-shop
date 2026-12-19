@@ -858,11 +858,11 @@ the API may result in the temporary or permanent suspension」。次要因素是
 - **證據**：`/verify` 測試 97 檔／1273、tsc 0、lint 0 error、build 成功（四個文章路由都是 ƒ）。`next start` 實測：萬鷺朝鳳中英文與正式站**逐行相同**（內文 119 行、JSON-LD 3 組、內文連結 26 個）；`/travel` 200＋noindex；`/travel/cattle-egret-viewing-guide` 308 → `/tea-guide/…`（英文保留 `/en`）；不存在 slug 404。反向驗證：RichTextBody 的 `/en` 前綴、Sanity schema 編譯檢查（型別不存在、欄位重複都會紅）
 - **踩到的坑（已寫 lessons）**：① `npm install` 已是間接相依的套件會升版並刪掉 lockfile 的 `@swc/helpers`，改手動加一行 ② `/travel/[slug]` 的 `generateStaticParams` 回 `[]` 時路由被標成靜態、整區 500——測試與 build 全綠，`next start` 才看到；兩個文章路由都拿掉 `generateStaticParams`（design D12）
 - **沒做／驗不到的**：Studio 要登入才看得到新欄位畫面（schema 已用 Studio 同一個 `createSchema` 驗過）；rich text 與推薦茶葉在正式資料裡還沒有任何文章用到，只有算繪測試
+- **收尾（12-19）**：PR #45 合併上線（deploy-check 13/13）；旅遊區依業主決定改名「嘉義旅遊」；業主登入 Studio 確認分類、內文、推薦茶葉三個欄位都看得到；`npx openspec archive` 歸檔為 `openspec/changes/archive/2026-12-19-article-content-upgrade`（主規格 tea-knowledge-articles +3 ~6，validate 通過）。萬鷺朝鳳**不改分類**（業主 12-19 決定：搬到 /travel 對排名沒好處、會讓 /tea-guide 變空）
 
 ### 還沒做的
-- **文章系統升級收尾**：~~業主看新文案~~（12-19 已看：旅遊區改名「嘉義旅遊」、說明改成「吃什麼、玩什麼」，推薦茶葉區塊照原樣）→ 開 PR、合併後 deploy-check＋curl `/travel` noindex、`/travel/<不存在>` 404 → 業主登入 Studio 確認新欄位看得到 → `npx openspec archive article-content-upgrade`
 - 導覽列的旅遊區入口：**第一篇旅遊文章上線時**再加（現在加會導到空頁）
-- **嘉義旅遊攻略**（業主 12-19 目標與原因見 `docs/content-strategy.md` §5.3）：國內外客人常問「來嘉義吃什麼、玩什麼」。待做：中英文關鍵字與競品研究、補美食與市區／海線題目、旅遊文章結構化資料；**第一篇上線就把連結放進預約確認信／體驗頁／茶居 QR code**（不用等 SEO）
+- **嘉義旅遊攻略**（業主 12-19 目標與原因見 `docs/content-strategy.md` §5.3）：國內外客人常問「來嘉義吃什麼、玩什麼」。~~中英文關鍵字與競品研究、補美食與市區／海線題目~~ 12-19 已完成（21 題、A 四題，checker PASS），已由 PR #46 合併進 main（`docs/content-strategy.md` §5.3.1–5.3.3、§9 Q10–Q19、§10）。下一步：業主回答 **Q10–Q13**（A 四題的前提）→ 寫第一篇「梅山一日遊」；還沒做：旅遊文章結構化資料；**第一篇上線就把連結放進預約確認信／體驗頁／茶居 QR code**（不用等 SEO）
 - 萬鷺朝鳳改成 rich text 格式：另案，要寫入 Sanity（寫入即上線），先空跑比對；不急，舊格式照常顯示
 - **內容策略的業主待答 Q1–Q9**（`docs/content-strategy.md` §9）：**Q1 沖泡參數最先問**——卡住所有沖泡文、茶款比較與產品頁補內容。答案原話寫進 `owner-source-quotes.md`，策略檔只改狀態
 - **copy-guardian 的文案後續待業主決定**：en 首頁 meta "every cup is one we made ourselves"、價值卡「不假他人之手」與合作茶農句打架、`opengraph-image.tsx:130`「自產自銷高山茶」、品牌故事「每一道工序都由我們一家三口親手把關」、`alishan-tea/page.tsx:55,103`、`experiences.ts:67`「烏龍等」；**en.json:107 "Three generations" 中文是「一家三口」，要問業主幾代人在做茶**
@@ -887,8 +887,8 @@ the API may result in the temporary or permanent suspension」。次要因素是
 - 零碎：Sanity FAQ 可補三條（帶長輩／推車、下雨、幾點到最好）；ChatWidget 被浮動條頂上去沒在真手機看過。
 - 5 個 openspec change 的去向待確認：`tea-process-multi-tea` 等 checker 複驗、`ai-search-seo` 等 Cloudflare 數據、`experience-open-class-request` 等上線實跑、`coupon-shipping-touchpoints` 等確認 `CRON_SECRET`、`experience-seasonal-ordering` 還在寫（3.3／3.4／4.4）。
 - 四份 agent 記憶仍是「種子」，尚未經實際使用累積；Vercel MCP 尚未安裝。
-- **沖泡攻略**（`docs/brewing-guide-draft.md` 第 3 版，分支 `docs/brewing-guide`）：業主 12-19 兩輪已答泡數、冷泡、金萱海拔、老師名字（原話 `owner-source-quotes.md` §3B）；比對業主附的 Google 截圖、業主第三輪決定後，第 3 版草稿已完成，**只剩業主秤一匙茶**（草稿第三節 A）；文章有表格，要等 `feat/article-content-upgrade` 合併上線才能寫進 Sanity
-- **蜜香紅茶全站更正**（分支 `fix/honey-black-tea-copy`，基於 `docs/brewing-guide`）：repo 文案與測試已改，待合併上線（阿里山茶頁、製茶過程頁要合併後才會變）；資料庫商品描述 12-19 業主已從後台改好（正式站中英文已驗證）；Sanity 12-19 已查無「每批都叮咬」說法；剩：下架中的東方美人商品描述寫「天然無農藥環境」，重新上架前要改
+- **沖泡攻略**（`docs/brewing-guide-draft.md` 第 3 版，分支 `docs/brewing-guide`；文章系統已上線，表格可用）：業主 12-19 兩輪已答泡數、冷泡、金萱海拔、老師名字（原話 `owner-source-quotes.md` §3B）；比對業主附的 Google 截圖、業主第三輪決定後，第 3 版草稿已完成，**只剩業主秤一匙茶**（草稿第三節 A）；文章有表格，要等 `feat/article-content-upgrade` 合併上線才能寫進 Sanity
+- **東方美人重新上架前要改描述**：下架中的 `dong-fang-mei-ren` 商品描述寫「天然無農藥環境」（農藥宣稱，JUDG-11）。蜜香紅茶全站更正已於 12-19 完成（PR #44 合併、資料庫由業主從後台改、Sanity 查過、deploy-check 13/13）
 - **沖泡攻略之後再補（業主 12-19 交代要提醒）**：實拍照片（每款乾茶／茶湯／葉底、冷泡瓶、馬克杯加濾網）、英文版、建議用什麼水、茶葉保存、一次泡一大壺的泡法、蜜香紅茶奶茶做法
 
 > 已結案移除：「業主要跑 `supabase/add_bird_report.sql`」——2026-09-23 正式站攻略文已顯示 9/22 的鳥況回報，表已建立、功能在跑。
