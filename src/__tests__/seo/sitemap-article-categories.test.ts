@@ -6,6 +6,11 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 
 const state: { articles: Array<{ slug: string; category?: string; publishedAt: string }> } = { articles: [] };
 
+// sitemap 開頭的 connection() 在測試裡沒有請求可依附，會丟錯；這裡只測內容
+vi.mock("next/server", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("next/server")>()),
+  connection: async () => {},
+}));
 vi.mock("@/lib/articles", () => ({
   getArticles: async () => state.articles,
 }));
