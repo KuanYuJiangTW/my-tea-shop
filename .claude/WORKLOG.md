@@ -861,6 +861,8 @@ the API may result in the temporary or permanent suspension」。次要因素是
 - **收尾（12-19）**：PR #45 合併上線（deploy-check 13/13）；旅遊區依業主決定改名「嘉義旅遊」；業主登入 Studio 確認分類、內文、推薦茶葉三個欄位都看得到；`npx openspec archive` 歸檔為 `openspec/changes/archive/2026-12-19-article-content-upgrade`（主規格 tea-knowledge-articles +3 ~6，validate 通過）。萬鷺朝鳳**不改分類**（業主 12-19 決定：搬到 /travel 對排名沒好處、會讓 /tea-guide 變空）
 
 ### 還沒做的
+- **已取消的訂單仍收得到錢＋後台取消虛增庫存：已修好，待開 PR 上線**（分支 `fix/paid-after-cancel` 50ea9f6，openspec `paid-after-cancel-guard`；/verify 103 檔 1364 測試全過、15 個突變反向驗證都會紅、checker 11 條 PASS）。**上線前業主不要在後台取消那 3 筆卡住的 PayPal 單**（舊碼會把沒扣過的庫存加回去）；上線後建議實地盤點一次庫存——過去後台取消未付款線上單都會虛增，上限約百來件、無法事後精算（兩條取消路徑沒有紀錄可分辨）。合併後 `npx openspec archive paid-after-cancel-guard`；`paypal-payment-guards` 任務全完成，也可一起歸檔
+- **PayPal 缺口 ④ 未付款訂單自動回收：待業主決定**——幾天自動取消（建議 8 天，綠界超商代碼約 7 天有效，待查證）、取消時寄不寄信給客人、要不要先寄付款提醒；3 筆卡住的 PayPal 單（AU 8/25 NT$2,550、KR 12/15 NT$2,460、KR 12/15 NT$2,550，都沒用點數或折價券）怎麼處理
 - 導覽列的旅遊區入口：**第一篇旅遊文章上線時**再加（現在加會導到空頁）
 - **嘉義旅遊攻略**（業主 12-19 目標與原因見 `docs/content-strategy.md` §5.3）：國內外客人常問「來嘉義吃什麼、玩什麼」。~~中英文關鍵字與競品研究、補美食與市區／海線題目~~ 12-19 已完成（21 題、A 四題，checker PASS），已由 PR #46 合併進 main（`docs/content-strategy.md` §5.3.1–5.3.3、§9 Q10–Q19、§10）。下一步：業主回答 **Q10–Q13**（A 四題的前提）→ 寫第一篇「梅山一日遊」；還沒做：旅遊文章結構化資料；**第一篇上線就把連結放進預約確認信／體驗頁／茶居 QR code**（不用等 SEO）
 - 萬鷺朝鳳改成 rich text 格式：另案，要寫入 Sanity（寫入即上線），先空跑比對；不急，舊格式照常顯示

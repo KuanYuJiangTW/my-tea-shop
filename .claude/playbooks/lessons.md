@@ -226,6 +226,20 @@
 - 規則：只要 `package-lock.json` 有變，commit 前加跑 `npx -y npm@10 ci --dry-run --ignore-scripts`（版本跟 `.github/workflows/verify.yml` 的 node-version 走：Node 22 → npm 10）。過不了就把 npm 11 刪掉的條目照 main 原樣補回，不要整份重產 lockfile。另外 `/verify` 的 build 若出現「Error while requesting resource」＋ `@vercel/turbopack-next/internal/font/google/font`，是 Google Fonts 下載暫時失敗，重跑即可，不是程式問題。
 - 去處：暫存於此；修正為 `feat/mobile-menu-sizes` 的 1fb8841（npm 10 dry-run 修前 EUSAGE、修後通過）。若再發生一次，考慮把這條檢查寫進 `/verify`。
 
+## 2026-12-19 後台取消的回補庫存條件寫 `payment_method !== "ecpay"`——enum 根本沒有 "ecpay"，條件恆為真
+
+- 情境：查 PayPal 缺口時順著取消流程讀到後台 `PATCH /api/admin/orders/[id]`。它判斷要不要回補庫存用 `payment_method !== "ecpay" || paid`，但 `payment_method_type` 只有 online／cod／paypal（綠界記為 online），所以永遠回補：取消一筆從沒付款、從沒扣過庫存的線上單，庫存照樣加回去。客人自助取消那支寫對了（`cod || paid`），兩支各寫各的。同一段還整個包在 `user_id` 判斷裡，訪客的貨到付款單取消時反而沒回補。
+- 代價：上線以來後台取消未付款線上單都會虛增庫存，無法事後精算（兩條取消路徑寫進 point_transactions 的描述相同、也沒有稽核紀錄）；會員未付款線上單取消的上限約百來件，訪客 COD 那 9 筆是 3 月的測試單。只能請業主實地盤點。
+- 規則：拿字串跟 enum 比較之前，先查 DB 的 enum 實際值（`select unnest(enum_range(null::payment_method_type))`），不要憑金流商名稱猜。同一個判準在兩支以上路由出現時，抽成共用函式（本次是 `src/lib/order-payment-state.ts` 的 `shouldRestoreStockOnCancel`）。條件放在哪個 `if` 裡也要看——回補庫存跟「是不是會員」無關，卻被包在會員判斷內。
+- 去處：已修，`fix/paid-after-cancel` 的 50ea9f6（openspec: paid-after-cancel-guard），`paid-after-cancel.test.ts` 釘住並反向驗證。
+
+## 2026-12-19 四條收款路徑都只看 payment_status、不看 order_status——已取消的訂單照收錢、照扣庫存、照寄成功信
+
+- 情境：PayPal capture／webhook、綠界回傳、Stripe webhook 的冪等條件都是 `.eq("payment_status","pending")`，沒有一支看訂單是否已取消。客人在本站取消後回 PayPal 視窗按付款、或過幾天才去超商繳費（綠界 `ChoosePayment: "ALL"` 含 CVS／ATM），錢照收、庫存照扣、確認信照寄，點數折價券卻已經退回。預約更糟：綠界回傳只認 `pending_payment`，逾期自動取消（24 小時）後才繳的錢整筆漏掉，系統毫無紀錄。
+- 代價：目前資料庫查無實例，但只要發生就是「收了錢、客人以為訂購成功、訂單卻是已取消」，業主不會知道要退款。
+- 規則：狀態機的每個「付款完成」入口都要問三件事——還沒請款能不能不請（PayPal 可以）、已經收到擋不下時要記在哪、誰會被通知。修一條收款路徑時用 `payment_status: "paid"` 與 `status: "confirmed"` grep 出所有並行入口逐一確認（JUDG-10），不要假設它們共用 helper。測試要用會真的套用 `.eq()` 條件的假資料庫，「重送不重複通知」才驗得出來；mock 鏈只能驗「有沒有呼叫」。
+- 去處：已修，同上 50ea9f6；未付款訂單的自動回收（缺口 ④）仍待業主決定天數與通知方式。
+
 ## 已歸檔（2026-08-06 精簡 18 條；08-15 再 2 條；08-25 再 17 條；08-27 再 15 條；09-04 再 14 條）
 
 > 過時、已升格為正式規則、或屬於一次性環境事實的條目壓成一行。原文見 git 歷史。
