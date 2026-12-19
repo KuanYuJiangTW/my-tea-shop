@@ -219,6 +219,13 @@
 - 規則：本專案要 DOM 測試環境用 happy-dom（已是 devDependency），檔頭寫 `// @vitest-environment happy-dom`，預設環境維持 node。加任何套件前先 `node -e "import('套件')"` 確認載得起來，並看 `git diff --stat package-lock.json`——行數不合預期就先退回再查。
 - 去處：暫存於此；happy-dom 加在 `feat/mobile-menu-sizes`（同時把共用的 ws 從 8.19.0 升到 8.23.4，happy-dom 要求 ^8.21）。
 
+## 2026-12-19 本機 /verify 全綠、CI 第一步 npm ci 就掛——本機 npm 11 改過的 lockfile，CI 的 npm 10 不認
+
+- 情境：加 happy-dom 時本機 npm 11.9 順手把 `node_modules/next-intl/node_modules/@swc/helpers`（optional peer）從 lockfile 刪掉。本機 `npm ci`、`/verify` 全過；PR #50 的 CI 用 Node 22 內建的 npm 10.9，`npm ci` 直接 EUSAGE：「Missing: @swc/helpers@0.5.24 from lock file」。
+- 代價：PR 卡一輪 CI；若沒先看 CI 就合併，main 的 CI 會一路紅。
+- 規則：只要 `package-lock.json` 有變，commit 前加跑 `npx -y npm@10 ci --dry-run --ignore-scripts`（版本跟 `.github/workflows/verify.yml` 的 node-version 走：Node 22 → npm 10）。過不了就把 npm 11 刪掉的條目照 main 原樣補回，不要整份重產 lockfile。另外 `/verify` 的 build 若出現「Error while requesting resource」＋ `@vercel/turbopack-next/internal/font/google/font`，是 Google Fonts 下載暫時失敗，重跑即可，不是程式問題。
+- 去處：暫存於此；修正為 `feat/mobile-menu-sizes` 的 1fb8841（npm 10 dry-run 修前 EUSAGE、修後通過）。若再發生一次，考慮把這條檢查寫進 `/verify`。
+
 ## 已歸檔（2026-08-06 精簡 18 條；08-15 再 2 條；08-25 再 17 條；08-27 再 15 條；09-04 再 14 條）
 
 > 過時、已升格為正式規則、或屬於一次性環境事實的條目壓成一行。原文見 git 歷史。
