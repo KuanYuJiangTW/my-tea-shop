@@ -31,7 +31,7 @@
 - **THEN** 不寄提醒
 
 ### Requirement: 第 8 天自動取消
-系統 SHALL 在排程執行時，把起算點滿 8 天的未付款線上訂單改為 `order_status = cancelled`。更新 MUST 以 `payment_status = pending` 且 `order_status = new` 為條件，期間內已付款或已被取消的訂單 SHALL 跳過。取消成功後，系統 SHALL 退回該訂單使用的折價券與點數；庫存 SHALL 依與客人自助取消相同的判準處理（未付款的線上訂單從未扣庫存，不回補）；並寄取消通知信給客人（語言規則同提醒信），說明逾期未付款、點數與折價券已退回、可重新下單、若已付款請回信。取消之後才收到的付款，依 paid-after-cancellation 能力處理。
+系統 SHALL 在排程執行時，把起算點滿 8 天的未付款線上訂單改為 `order_status = cancelled`。更新 MUST 以 `payment_status = pending` 且 `order_status = new` 為條件，期間內已付款或已被取消的訂單 SHALL 跳過。取消成功後，系統 SHALL 退回該訂單使用的折價券與點數；庫存 SHALL 依與客人自助取消相同的判準處理（未付款的線上訂單從未扣庫存，不回補）；並寄取消通知信給客人（語言規則同提醒信），說明逾期未付款、點數與折價券已退回（退回失敗時不得如此宣稱，並記為錯誤）、可重新下單、若已付款請來電或透過聯絡頁告知（寄件人為 noreply，回信收不到）。取消之後才收到的付款，依 paid-after-cancellation 能力處理。
 
 #### Scenario: 9 天未付款
 - **WHEN** 一筆用了折價券與 100 點的綠界訂單，起算點已過 9 天仍未付款

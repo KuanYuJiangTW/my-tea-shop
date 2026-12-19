@@ -232,6 +232,19 @@ describe("第 8 天自動取消", () => {
     expect(h.cancelEmail).not.toHaveBeenCalled();
   });
 
+  it.each([
+    ["折價券退回失敗", () => { fakeDb.state.failUpdatesOn.add("coupons"); }],
+    ["點數退回失敗", () => { h.refundPoints.mockRejectedValueOnce(new Error("db down")); }],
+  ])("%s → 訂單照樣取消、記為錯誤，取消信不宣稱已退回", async (_label, breakIt) => {
+    fakeDb.state.tables.orders = [order({ created_at: ago(9 * DAY), coupon_id: "coupon-1", points_used: 100 })];
+    fakeDb.state.tables.coupons = [{ id: "coupon-1", used_at: "2026-12-10T00:00:00Z", order_id: "order-1" }];
+    breakIt();
+    const res = await cron();
+    expect(await res.json()).toMatchObject({ cancelled: 1, errors: 1 });
+    expect(orderRow().order_status).toBe("cancelled");
+    expect(h.cancelEmail).toHaveBeenCalledWith(expect.objectContaining({ returnedPointsOrCoupon: false }));
+  });
+
   it("某筆寄信失敗不影響其他筆", async () => {
     fakeDb.state.tables.orders = [
       order({ id: "order-1" }),

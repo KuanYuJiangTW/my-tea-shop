@@ -79,11 +79,24 @@ export async function GET(req: NextRequest) {
       if (!cancelled) continue;
       results.cancelled++;
 
+      // 訂單已經取消，之後的排程不會再撈到它——退券退點若失敗不會自動重試，
+      // 只能記錯誤讓人工補；取消信也就不能宣稱「已經退回」
+      let releaseFailed = false;
+
       // 退回折價券：批次券靠 coupons.id、通用碼靠 coupon_usages.order_id（同客人自助取消）
       if (order.coupon_id) {
-        await supabase.from("coupons").update({ used_at: null, order_id: null }).eq("id", order.coupon_id);
+        const { error: couponError } = await supabase
+          .from("coupons").update({ used_at: null, order_id: null }).eq("id", order.coupon_id);
+        if (couponError) {
+          console.error(`[cron] 退回折價券失敗 order ${order.id}:`, couponError.message);
+          releaseFailed = true;
+        }
       }
-      await supabase.from("coupon_usages").delete().eq("order_id", order.id);
+      const { error: usageError } = await supabase.from("coupon_usages").delete().eq("order_id", order.id);
+      if (usageError) {
+        console.error(`[cron] 刪除折價券使用紀錄失敗 order ${order.id}:`, usageError.message);
+        releaseFailed = true;
+      }
 
       // 退回點數。退還量以 point_transactions 為準（見 refundOrderPoints）
       if (order.user_id) {
@@ -96,14 +109,15 @@ export async function GET(req: NextRequest) {
           if (refunded > 0) results.pointsRefunded++;
         } catch (err) {
           console.error(`[cron] 退點失敗 order ${order.id}:`, err);
-          results.errors++;
+          releaseFailed = true;
         }
       }
+      if (releaseFailed) results.errors++;
 
       try {
         await sendOrderAutoCancelledEmail({
           ...emailBase,
-          returnedPointsOrCoupon: Boolean(order.coupon_id) || (order.points_used ?? 0) > 0,
+          returnedPointsOrCoupon: !releaseFailed && (Boolean(order.coupon_id) || (order.points_used ?? 0) > 0),
         });
       } catch (err) {
         console.error(`[cron] 取消通知信寄送失敗 order ${order.id}:`, err);
