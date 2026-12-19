@@ -174,9 +174,13 @@ export async function POST(req: NextRequest) {
         .select("*, session:experience_sessions(session_date, start_time, experience_types(name))")
         .maybeSingle();
 
+      // 寫入失敗：回 1|OK 綠界就不再送，這筆付款從此沒有紀錄。這時本次請求還沒寫入任何東西，
+      // 請綠界重送只會重跑同一段判斷（openspec: ecpay-small-gaps）
       if (bookingError) {
-        console.error("更新體驗預約付款狀態失敗:", bookingError);
-      } else if (booking) {
+        console.error("更新體驗預約付款狀態失敗，請綠界重送:", bookingError);
+        return retryLater("Update Error");
+      }
+      if (booking) {
         // booking 非 null 代表本次確實由 pending_payment → confirmed，才寄信（重放時 booking 為 null，跳過）
         const base = process.env.NEXT_PUBLIC_BASE_URL ?? "https://taiwantea.store";
         const emailData: BookingEmailData = {
@@ -201,7 +205,7 @@ export async function POST(req: NextRequest) {
         // 但超商代碼可以過好幾天才繳。後者以前會整筆漏掉：錢進了綠界，系統沒有任何紀錄。
         // 現在把它轉成待退款，接上既有的待退款提醒，並立刻通知業主（openspec: paid-after-cancel-guard）。
         // 條件含 paid_at 為空：付款後才取消的預約本來就有 paid_at，重送的通知也不會再寄第二封。
-        const { data: lateBooking } = await supabase
+        const { data: lateBooking, error: lateError } = await supabase
           .from("experience_bookings")
           .update({
             paid_at:        new Date().toISOString(),
@@ -214,6 +218,12 @@ export async function POST(req: NextRequest) {
           .is("paid_at", null)
           .select("id, booker_name, booker_email")
           .maybeSingle();
+
+        // 寫入失敗不能當成「沒命中」：舊代碼會因此掉進下面的重複付款警示，寄出一封內容錯誤的信
+        if (lateError) {
+          console.error("已取消預約轉待退款失敗，請綠界重送:", lateError);
+          return retryLater("Update Error");
+        }
 
         if (lateBooking) {
           console.error("綠界付款完成時預約已取消，需人工退款:", lateBooking.id);
@@ -293,9 +303,12 @@ export async function POST(req: NextRequest) {
       }
     }
 
+    // 標記已付款（以交易編號，或上面以 CustomField1 備援）寫入失敗：同體驗預約，請綠界重送
     if (error) {
-      console.error("更新訂單付款狀態失敗:", error);
-    } else if (order) {
+      console.error("更新訂單付款狀態失敗，請綠界重送:", error);
+      return retryLater("Update Error");
+    }
+    if (order) {
       // order 非 null 代表本次確實由 pending → paid，才扣庫存與寄信（重放時 order 為 null，跳過）
       // 訂單已取消（openspec: paid-after-cancel-guard）：錢已經進來、擋不下來。
       // 上面已如實記為 paid（重送的通知因此不會再進到這裡），但不扣庫存、不寄確認信，改通知業主退款。
