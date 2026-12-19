@@ -12,6 +12,11 @@ import { dirname, join } from "path";
 // 一路到 Search Console 送出建立索引被擋下來（「系統偵測到該網址存在編制索引問題」）
 // 才知道。單元測試與 build 都抓不到，因為兩者都不會去問「這個路徑有頁面嗎」。
 
+// sitemap 開頭的 connection() 在測試裡沒有請求可依附，會丟錯；這裡只測內容
+vi.mock("next/server", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("next/server")>()),
+  connection: async () => {},
+}));
 vi.mock("@/lib/experiences", () => ({
   getExperienceTypes: async () => [{ slug: "tea-ceremony" }],
 }));
