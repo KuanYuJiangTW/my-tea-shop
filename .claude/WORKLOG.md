@@ -862,7 +862,7 @@ the API may result in the temporary or permanent suspension」。次要因素是
 ### 還沒做的
 - **文章系統升級收尾**：PR #45 已於 12-19 合併上線（deploy-check 13/13、`/travel` noindex、不存在的文章 404、錯區 308、萬鷺朝鳳與正式站逐行相同）。剩：**業主登入 `/studio` 確認新欄位看得到**（分類「嘉義旅遊」、段落內文、推薦茶葉）→ 確認後 `npx openspec archive article-content-upgrade`（tasks 已全勾）
 - 導覽列的旅遊區入口：**第一篇旅遊文章上線時**再加（現在加會導到空頁）
-- **嘉義旅遊攻略**（業主 12-19 目標與原因見 `docs/content-strategy.md` §5.3）：國內外客人常問「來嘉義吃什麼、玩什麼」。~~中英文關鍵字與競品研究、補美食與市區／海線題目~~ 12-19 已完成（21 題、A 四題，checker PASS），在分支 `claude/jolly-cannon-0af658`（§5.3.1–5.3.3、§9 Q10–Q19、§10），**尚未合併**。下一步：業主回答 **Q10–Q13**（A 四題的前提）→ 寫第一篇「梅山一日遊」；還沒做：旅遊文章結構化資料；**第一篇上線就把連結放進預約確認信／體驗頁／茶居 QR code**（不用等 SEO）
+- **嘉義旅遊攻略**（業主 12-19 目標與原因見 `docs/content-strategy.md` §5.3）：國內外客人常問「來嘉義吃什麼、玩什麼」。~~中英文關鍵字與競品研究、補美食與市區／海線題目~~ 12-19 已完成（21 題、A 四題，checker PASS），已由 PR #46 合併進 main（`docs/content-strategy.md` §5.3.1–5.3.3、§9 Q10–Q19、§10）。下一步：業主回答 **Q10–Q13**（A 四題的前提）→ 寫第一篇「梅山一日遊」；還沒做：旅遊文章結構化資料；**第一篇上線就把連結放進預約確認信／體驗頁／茶居 QR code**（不用等 SEO）
 - 萬鷺朝鳳改成 rich text 格式：另案，要寫入 Sanity（寫入即上線），先空跑比對；不急，舊格式照常顯示
 - **內容策略的業主待答 Q1–Q9**（`docs/content-strategy.md` §9）：**Q1 沖泡參數最先問**——卡住所有沖泡文、茶款比較與產品頁補內容。答案原話寫進 `owner-source-quotes.md`，策略檔只改狀態
 - **copy-guardian 的文案後續待業主決定**：en 首頁 meta "every cup is one we made ourselves"、價值卡「不假他人之手」與合作茶農句打架、`opengraph-image.tsx:130`「自產自銷高山茶」、品牌故事「每一道工序都由我們一家三口親手把關」、`alishan-tea/page.tsx:55,103`、`experiences.ts:67`「烏龍等」；**en.json:107 "Three generations" 中文是「一家三口」，要問業主幾代人在做茶**
