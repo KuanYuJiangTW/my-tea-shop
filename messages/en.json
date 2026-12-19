@@ -124,6 +124,10 @@
       "tagline": "Step into the Alishan Meishan tea gardens and feel a leaf's story with your own hands",
       "viewAllCount": "View all {count} experiences"
     },
+    "teaGuide": {
+      "sectionLabel": "Tea Guide",
+      "title": "Tea Notes"
+    },
     "seasonal": {
       "label": "Seasonal — happening now",
       "guideBtn": "Read the guide: when and where",

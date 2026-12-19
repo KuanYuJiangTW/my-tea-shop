@@ -124,6 +124,10 @@
       "tagline": "走入阿里山梅山茶園，用雙手感受一片葉子的故事",
       "viewAllCount": "查看全部 {count} 個體驗"
     },
+    "teaGuide": {
+      "sectionLabel": "Tea Guide",
+      "title": "茶知識"
+    },
     "seasonal": {
       "label": "季節限定・現正登場",
       "guideBtn": "先看攻略：幾點來、在哪看",
