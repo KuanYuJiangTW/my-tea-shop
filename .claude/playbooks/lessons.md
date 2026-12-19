@@ -205,6 +205,20 @@
 - 規則：本站在正式站驗證過有效的只有「動態渲染＋data cache tag」這條路。要「發布後馬上更新」的路由不要做成 ISR，改用 `connection()` 動態渲染、資料靠 `SANITY_CACHE_TAG`。清快取類的修正，驗收是在正式站觸發一次、再看回應標頭（`x-vercel-cache`、`Age`、`last-modified`），不是看程式裡有沒有呼叫 revalidate。
 - 去處：暫存於此；修正為 PR #48（已合併，正式站 04:07 UTC 起每次 MISS、Age 0；`src/app/sitemap.ts` 檔頭寫了完整理由，`sitemap-dynamic.test.ts` 釘住、已反向驗證）。
 
+## 2026-12-19 抽屜打開後 focus() 靜靜失敗，happy-dom 測試卻全綠——visibility 跟著過渡，開的第一格還是 hidden
+
+- 情境：手機選單改成右側抽屜，用 `invisible`＋`transition-[transform,visibility]` 做滑入滑出，打開時在 effect 裡把焦點移到「關閉」。happy-dom 的測試過了，實機 375px 量到焦點還留在 ☰ 上：開的那一瞬間 visibility 從 hidden 過渡到 visible，第一格的計算值仍是 hidden，`focus()` 對看不見的元素不會報錯、只是不動。
+- 代價：鍵盤與螢幕閱讀器使用者打開選單後不知道焦點在哪；而且測試替它背書，不是實機量就不會發現。
+- 規則：用 visibility 藏起來的面板，visibility 只在「關」的方向跟著過渡（等滑出去才消失），「開」的方向要立刻 visible——開與關用不同的 transition-property。happy-dom／jsdom 都不算 CSS 過渡，牽涉動畫時序的行為（焦點、點擊穿透）一定要在真瀏覽器量；能做成單元測試的只有 class 層級的約束。
+- 去處：已修，`MobileMenuDrawer.tsx` 檔頭寫了理由，`mobile-menu-drawer.test.tsx` 用 class 釘住並反向驗證（`feat/mobile-menu-sizes`）。
+
+## 2026-12-19 node_modules 裡就有 jsdom 29，vitest 卻起不來——它的 lru-cache 11.3 有 top-level await，Node 24 的 require() 載不了
+
+- 情境：要寫手機選單的互動測試，看到 `node_modules/jsdom`（sanity 帶進來的 29.0.1）就加成 devDependency，結果 vitest worker 啟動失敗：`ERR_REQUIRE_ASYNC_MODULE`，源頭是 `@asamuzakjp/css-color` 底下 lru-cache 11.3.0 的 top-level await。jsdom 29 本身在這台 Node 24 上就 require 不起來，跟設定無關。中途先試 `npm i -D jsdom@^29.0.1` 還被解析成 29.1.1、lockfile 動了 153 行。
+- 代價：繞了一圈；差點把一個載不起來的套件寫進 package.json。
+- 規則：本專案要 DOM 測試環境用 happy-dom（已是 devDependency），檔頭寫 `// @vitest-environment happy-dom`，預設環境維持 node。加任何套件前先 `node -e "import('套件')"` 確認載得起來，並看 `git diff --stat package-lock.json`——行數不合預期就先退回再查。
+- 去處：暫存於此；happy-dom 加在 `feat/mobile-menu-sizes`（同時把共用的 ws 從 8.19.0 升到 8.23.4，happy-dom 要求 ^8.21）。
+
 ## 已歸檔（2026-08-06 精簡 18 條；08-15 再 2 條；08-25 再 17 條；08-27 再 15 條；09-04 再 14 條）
 
 > 過時、已升格為正式規則、或屬於一次性環境事實的條目壓成一行。原文見 git 歷史。
