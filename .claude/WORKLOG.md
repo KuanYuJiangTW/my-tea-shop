@@ -858,9 +858,9 @@ the API may result in the temporary or permanent suspension」。次要因素是
 - **證據**：`/verify` 測試 97 檔／1273、tsc 0、lint 0 error、build 成功（四個文章路由都是 ƒ）。`next start` 實測：萬鷺朝鳳中英文與正式站**逐行相同**（內文 119 行、JSON-LD 3 組、內文連結 26 個）；`/travel` 200＋noindex；`/travel/cattle-egret-viewing-guide` 308 → `/tea-guide/…`（英文保留 `/en`）；不存在 slug 404。反向驗證：RichTextBody 的 `/en` 前綴、Sanity schema 編譯檢查（型別不存在、欄位重複都會紅）
 - **踩到的坑（已寫 lessons）**：① `npm install` 已是間接相依的套件會升版並刪掉 lockfile 的 `@swc/helpers`，改手動加一行 ② `/travel/[slug]` 的 `generateStaticParams` 回 `[]` 時路由被標成靜態、整區 500——測試與 build 全綠，`next start` 才看到；兩個文章路由都拿掉 `generateStaticParams`（design D12）
 - **沒做／驗不到的**：Studio 要登入才看得到新欄位畫面（schema 已用 Studio 同一個 `createSchema` 驗過）；rich text 與推薦茶葉在正式資料裡還沒有任何文章用到，只有算繪測試
+- **收尾（12-19）**：PR #45 合併上線（deploy-check 13/13）；旅遊區依業主決定改名「嘉義旅遊」；業主登入 Studio 確認分類、內文、推薦茶葉三個欄位都看得到；`npx openspec archive` 歸檔為 `openspec/changes/archive/2026-12-19-article-content-upgrade`（主規格 tea-knowledge-articles +3 ~6，validate 通過）。萬鷺朝鳳**不改分類**（業主 12-19 決定：搬到 /travel 對排名沒好處、會讓 /tea-guide 變空）
 
 ### 還沒做的
-- **文章系統升級收尾**：PR #45 已於 12-19 合併上線（deploy-check 13/13、`/travel` noindex、不存在的文章 404、錯區 308、萬鷺朝鳳與正式站逐行相同）。剩：**業主登入 `/studio` 確認新欄位看得到**（分類「嘉義旅遊」、段落內文、推薦茶葉）→ 確認後 `npx openspec archive article-content-upgrade`（tasks 已全勾）
 - 導覽列的旅遊區入口：**第一篇旅遊文章上線時**再加（現在加會導到空頁）
 - **嘉義旅遊攻略**（業主 12-19 目標與原因見 `docs/content-strategy.md` §5.3）：國內外客人常問「來嘉義吃什麼、玩什麼」。~~中英文關鍵字與競品研究、補美食與市區／海線題目~~ 12-19 已完成（21 題、A 四題，checker PASS），已由 PR #46 合併進 main（`docs/content-strategy.md` §5.3.1–5.3.3、§9 Q10–Q19、§10）。下一步：業主回答 **Q10–Q13**（A 四題的前提）→ 寫第一篇「梅山一日遊」；還沒做：旅遊文章結構化資料；**第一篇上線就把連結放進預約確認信／體驗頁／茶居 QR code**（不用等 SEO）
 - 萬鷺朝鳳改成 rich text 格式：另案，要寫入 Sanity（寫入即上線），先空跑比對；不急，舊格式照常顯示
