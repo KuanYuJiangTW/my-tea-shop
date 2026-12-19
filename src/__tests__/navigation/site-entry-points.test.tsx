@@ -259,17 +259,18 @@ describe("商品頁：沖泡攻略段落對應表", () => {
 
 // ── 5. 手機選單的尺寸（2026-12-19 業主決定：客群有不少中老年人）──────────────────────
 
-describe("手機選單：☰ 點擊區 44px、每項 48px 高、字級大一階", () => {
+describe("手機選單：「☰ 選單」高 44px、每項 48px 高、字級大一階", () => {
   const src = () => readFileSync(path.join(process.cwd(), "src/components/Header.tsx"), "utf8");
 
-  it("☰ 按鈕是 44×44px（w-11 h-11），不是原本 p-2 撐出來的 38px", async () => {
+  it("「☰ 選單」按鈕高 44px（h-11），不是原本 p-2 撐出來的 38px；伺服器算繪就看得到「選單」兩個字", async () => {
     const { default: Header } = await import("@/components/Header");
     const html = renderToStaticMarkup(createElement(Header));
-    const btn = /<button [^>]*aria-label="選單"[^>]*>/.exec(html)?.[0] ?? "";
-    expect(btn).not.toBe("");
-    expect(btn).toMatch(/\bw-11\b/);
+    const m = /(<button [^>]*aria-controls="mobile-menu"[^>]*>)([\s\S]*?)<\/button>/.exec(html);
+    expect(m).not.toBeNull();
+    const [, btn, inner] = m!;
     expect(btn).toMatch(/\bh-11\b/);
     expect(btn).toMatch(/aria-expanded="false"/);
+    expect(inner.replace(/<[^>]+>/g, "").trim()).toBe("選單");
   });
 
   it("共用尺寸是 48px 高（min-h-12）、18px 字（text-body-lg）", async () => {
