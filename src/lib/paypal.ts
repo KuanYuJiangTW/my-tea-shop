@@ -1,6 +1,7 @@
 import { supabase } from "@/lib/supabase";
-import { sendOrderEmails, type EmailOrderData } from "@/lib/email";
+import { sendOrderEmails, sendAdminPaidAfterCancelAlert, type EmailOrderData } from "@/lib/email";
 import { decrementOrderItems } from "@/lib/order-bundles";
+import { isDeadOrderStatus, OrderCancelledError } from "@/lib/order-payment-state";
 
 // ─── PayPal 環境設定 ────────────────────────────────────────────────────────
 
@@ -189,11 +190,11 @@ export async function verifyPayPalWebhook(
 export async function processPayPalCapture(
   dbOrderId: string,
   paypalOrderId: string,
-): Promise<{ success: boolean; alreadyProcessed?: boolean }> {
+): Promise<{ success: boolean; alreadyProcessed?: boolean; paidAfterCancel?: boolean }> {
   // 1. 檢查訂單狀態（冪等：已 paid 直接回傳成功）
   const { data: order, error: fetchErr } = await supabase
     .from("orders")
-    .select("id, payment_status, items, customer_name, customer_email, shipping_address, shipping_fee, total_amount, note")
+    .select("id, payment_status, order_status, items, customer_name, customer_email, shipping_address, shipping_fee, total_amount, note")
     .eq("id", dbOrderId)
     .single();
 
@@ -202,7 +203,16 @@ export async function processPayPalCapture(
   }
 
   if (order.payment_status === "paid") {
+    // 已付款但訂單已取消＝先前已經走過下面的 paid-after-cancel（警示信寄過了，不再寄）
+    if (isDeadOrderStatus(order.order_status)) return { success: false, paidAfterCancel: true };
     return { success: true, alreadyProcessed: true };
+  }
+
+  // 已取消的訂單不請款（openspec: paid-after-cancel-guard）。
+  // 客人在本站按了取消，但 PayPal 付款視窗還開著、回頭按了付款——這時若照常 capture，
+  // 錢會被扣走，訂單卻是已取消、點數與折價券也已經退回。在 capture 之前丟出，客人就不會被扣款。
+  if (isDeadOrderStatus(order.order_status)) {
+    throw new OrderCancelledError(dbOrderId);
   }
 
   // 2. Capture PayPal Order
@@ -225,6 +235,21 @@ export async function processPayPalCapture(
   if (updateErr || !updated) {
     // 可能是競態已被另一方處理
     return { success: true, alreadyProcessed: true };
+  }
+
+  // 請款前檢查過還沒取消，請款完成時卻已經取消（兩者相隔不到一秒的競態）。
+  // 錢已經進來，退不回去：如實記為 paid，但不扣庫存、不寄確認信，改通知業主處理退款。
+  if (isDeadOrderStatus(updated.order_status)) {
+    console.error("PayPal 請款完成時訂單已取消，需人工退款:", dbOrderId);
+    await sendAdminPaidAfterCancelAlert({
+      kind:          "order",
+      id:            updated.id,
+      provider:      "PayPal",
+      amount:        updated.total_amount,
+      customerName:  updated.customer_name,
+      customerEmail: updated.customer_email,
+    }).catch(console.error);
+    return { success: false, paidAfterCancel: true };
   }
 
   // 4. 扣庫存（原子性）

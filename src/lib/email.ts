@@ -1219,6 +1219,78 @@ export async function sendAdminSessionCancelNotice(data: {
   });
 }
 
+// ─── 已取消的訂單／預約收到付款（openspec: paid-after-cancel-guard）─────────────
+
+// 客人取消後才在 PayPal 按付款、或過幾天才去超商繳費時，錢已經進了金流商，
+// 系統擋不下來。系統會如實記成「已付款」但不扣庫存、不寄確認信給客人，
+// 要靠這封信讓業主知道有一筆錢該退。
+export async function sendAdminPaidAfterCancelAlert(data: {
+  kind:          "order" | "booking";
+  id:            string;
+  provider:      "PayPal" | "綠界" | "Stripe";
+  amount:        number | null;   // NT$；不知道實收金額時為 null
+  customerName:  string;
+  customerEmail: string;
+}) {
+  const base = process.env.NEXT_PUBLIC_BASE_URL ?? "https://taiwantea.store";
+  const what = data.kind === "order" ? "訂單" : "預約";
+  const adminUrl = data.kind === "order"
+    ? `${base}/admin/orders/${data.id}`
+    : `${base}/admin/experiences/bookings`;
+  const amountLabel = data.amount === null ? "（請到金流後台確認）" : `NT$ ${data.amount.toLocaleString()}`;
+  const refundStep = data.kind === "order"
+    ? `到 ${data.provider} 後台退款。點數與折價券在取消時已經退回客人帳戶，客人若還想買，請他重新下單。（若決定不退款、照常出貨，記得手動扣庫存——系統沒有扣。）`
+    : `到 ${data.provider} 後台退款，完成後回本站後台把這筆預約標記為「已退款」（之後每天的待退款提醒也會列出這筆，直到標記為止）。`;
+
+  const html = `<!DOCTYPE html>
+<html lang="zh-TW">
+<head><meta charset="UTF-8"></head>
+<body style="margin:0;padding:0;background:#F5F0E8;font-family:'Helvetica Neue',Arial,sans-serif;">
+  <table width="100%" cellpadding="0" cellspacing="0" style="background:#F5F0E8;padding:40px 20px;">
+    <tr><td align="center">
+      <table width="100%" cellpadding="0" cellspacing="0" style="max-width:580px;">
+        <tr><td style="background:#dc2626;border-radius:16px 16px 0 0;padding:28px 40px;text-align:center;">
+          <div style="font-size:14px;font-weight:700;color:#ffffff;letter-spacing:2px;">⚠️ 已取消的${what}收到付款</div>
+          <div style="font-size:22px;font-weight:700;color:#ffffff;margin-top:4px;">霧抉茶後台</div>
+        </td></tr>
+        <tr><td style="background:#ffffff;padding:40px;">
+          <h2 style="margin:0 0 16px;font-size:18px;color:#3D4A42;">這筆${what}取消之後，才收到客人的付款</h2>
+          <table width="100%" cellpadding="0" cellspacing="0" style="background:#F5F0E8;border-radius:10px;padding:20px;">
+            <tr><td style="color:#6B7B6E;font-size:13px;padding:4px 0;">${what}編號</td><td style="color:#3D4A42;font-size:13px;font-weight:600;">${escapeHtml(data.id)}</td></tr>
+            <tr><td style="color:#6B7B6E;font-size:13px;padding:4px 0;">金流</td><td style="color:#3D4A42;font-size:13px;">${data.provider}</td></tr>
+            <tr><td style="color:#6B7B6E;font-size:13px;padding:4px 0;">收到金額</td><td style="color:#dc2626;font-size:16px;font-weight:700;">${amountLabel}</td></tr>
+            <tr><td style="color:#6B7B6E;font-size:13px;padding:4px 0;">客人</td><td style="color:#3D4A42;font-size:13px;">${escapeHtml(data.customerName)}</td></tr>
+            <tr><td style="color:#6B7B6E;font-size:13px;padding:4px 0;">Email</td><td style="color:#3D4A42;font-size:13px;">${escapeHtml(data.customerEmail)}</td></tr>
+          </table>
+          <p style="margin:20px 0 8px;font-size:13px;color:#3D4A42;line-height:1.7;">
+            常見原因：客人取消後才在 PayPal 視窗按付款，或過幾天才去超商／ATM 繳費。
+            系統已把這筆記為「已付款」，但<strong>沒有扣庫存，也沒有寄確認信給客人</strong>，
+            所以客人可能以為付款成功、卻沒有收到任何通知。
+          </p>
+          <p style="margin:12px 0 0;font-size:13px;color:#3D4A42;line-height:1.7;">
+            <strong>請處理：</strong>先聯絡客人說明，再${refundStep}
+          </p>
+          <p style="margin:20px 0 0;font-size:13px;">
+            <a href="${adminUrl}" style="color:#dc2626;">到後台看這筆${what}</a>
+          </p>
+        </td></tr>
+        <tr><td style="background:#F5F0E8;border-radius:0 0 16px 16px;padding:20px 40px;text-align:center;">
+          <p style="margin:0;font-size:12px;color:#9CA89E;">此為系統自動通知</p>
+        </td></tr>
+      </table>
+    </td></tr>
+  </table>
+</body>
+</html>`;
+
+  await getResend().emails.send({
+    from:    FROM,
+    to:      ADMIN,
+    subject: `【後台】⚠️ 已取消的${what}收到付款 ${amountLabel}——需要退款`,
+    html,
+  });
+}
+
 // ─── 管理者待退款對帳提醒 ──────────────────────────────────────────────────────
 
 // 現金退款目前是純人工（要去綠界後台操作，再回本站後台標記 processed）。

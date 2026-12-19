@@ -2,7 +2,8 @@ import { createHash } from "crypto";
 import { NextRequest } from "next/server";
 import { supabase } from "@/lib/supabase";
 import { convertRequestOnPayment } from "@/lib/experience-request-review";
-import { sendOrderEmails, sendBookingEmails, type EmailOrderData, type BookingEmailData } from "@/lib/email";
+import { sendOrderEmails, sendBookingEmails, sendAdminPaidAfterCancelAlert, type EmailOrderData, type BookingEmailData } from "@/lib/email";
+import { isDeadOrderStatus } from "@/lib/order-payment-state";
 import { decrementOrderItems } from "@/lib/order-bundles";
 import { ECPAY_HASH_KEY, ECPAY_HASH_IV } from "@/lib/ecpay-env";
 
@@ -105,6 +106,38 @@ export async function POST(req: NextRequest) {
         // 若這筆預約來自客製開課請求：請求轉 converted，非包場的場次轉公開
         // 開放併團。整支包在自己的 try/catch 內，**不會影響下面的 1|OK**
         await convertRequestOnPayment(booking.session_id, booking.id);
+      } else {
+        // 沒有從 pending_payment 轉成 confirmed：可能是重送（已 confirmed），
+        // 也可能是預約已經被取消之後客人才去繳費——例如 expire-pending-bookings 24 小時就自動取消，
+        // 但超商代碼可以過好幾天才繳。後者以前會整筆漏掉：錢進了綠界，系統沒有任何紀錄。
+        // 現在把它轉成待退款，接上既有的待退款提醒，並立刻通知業主（openspec: paid-after-cancel-guard）。
+        // 條件含 paid_at 為空：付款後才取消的預約本來就有 paid_at，重送的通知也不會再寄第二封。
+        // parseInt 而非 Number：Number("") 是 0，會把「金額不明」誤記成「退 0 元」；NaN 才會落到 null（＝全額）
+        const tradeAmt = Number.parseInt(params["TradeAmt"] ?? "", 10);
+        const { data: lateBooking } = await supabase
+          .from("experience_bookings")
+          .update({
+            paid_at:       new Date().toISOString(),
+            refund_status: "pending",
+            refund_amount: Number.isFinite(tradeAmt) ? tradeAmt : null, // null＝全額
+          })
+          .eq("ecpay_trade_no", tradeNo)
+          .eq("status", "cancelled")
+          .is("paid_at", null)
+          .select("id, booker_name, booker_email")
+          .maybeSingle();
+
+        if (lateBooking) {
+          console.error("綠界付款完成時預約已取消，需人工退款:", lateBooking.id);
+          await sendAdminPaidAfterCancelAlert({
+            kind:          "booking",
+            id:            lateBooking.id,
+            provider:      "綠界",
+            amount:        Number.isFinite(tradeAmt) ? tradeAmt : null,
+            customerName:  lateBooking.booker_name,
+            customerEmail: lateBooking.booker_email,
+          }).catch(console.error);
+        }
       }
 
       return new Response("1|OK", { headers: { "Content-Type": "text/plain" } });
@@ -124,6 +157,21 @@ export async function POST(req: NextRequest) {
       console.error("更新訂單付款狀態失敗:", error);
     } else if (order) {
       // order 非 null 代表本次確實由 pending → paid，才扣庫存與寄信（重放時 order 為 null，跳過）
+      // 訂單已取消（openspec: paid-after-cancel-guard）：錢已經進來、擋不下來。
+      // 上面已如實記為 paid（重送的通知因此不會再進到這裡），但不扣庫存、不寄確認信，改通知業主退款。
+      if (isDeadOrderStatus(order.order_status)) {
+        console.error("綠界付款完成時訂單已取消，需人工退款:", order.id);
+        await sendAdminPaidAfterCancelAlert({
+          kind:          "order",
+          id:            order.id,
+          provider:      "綠界",
+          amount:        order.total_amount,
+          customerName:  order.customer_name,
+          customerEmail: order.customer_email,
+        }).catch(console.error);
+        return new Response("1|OK", { headers: { "Content-Type": "text/plain" } });
+      }
+
       // 扣除庫存（線上付款，付款成功後才扣，原子性防超賣）
       const orderItems = order.items as { productId: number; quantity: number; spec: string }[];
       // 組合走 decrement_bundle_stock（單一交易），單品走 decrement_stock
