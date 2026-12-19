@@ -1,7 +1,7 @@
 # 沖泡攻略英文版草稿（第 1 版，2026-12-19）
 
 > 中文版已於 2026-12-19 發布（Sanity `b3f18aa0-208c-49d1-adc0-63240026ac22`，`/tea-guide/how-to-brew-taiwan-tea`）。
-> 業主要求「都要有英文版」，這份是英文版草稿：**業主看過、明確同意後才寫進 Sanity**（寫入的是 `titleEn`、`excerptEn`、`keywordsEn`，以及每段的 `headingEn`、`bodyEn`）。
+> 業主要求「都要有英文版」，這份是英文版草稿。**12-19 業主說「寫成草稿」後，已寫進 Sanity 草稿（未發布），讀回比對全符**；之後要改英文，以 Studio 為準，或改完這裡再同步。原本的說明：（寫入的是 `titleEn`、`excerptEn`、`keywordsEn`，以及每段的 `headingEn`、`bodyEn`）。
 > 中文版的依據註記（〔依據：…〕）見 `docs/brewing-guide-draft.md` 第二節；英文版逐段對應，不另加新的說法。
 
 ## 一、翻譯原則
