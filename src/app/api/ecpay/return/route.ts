@@ -2,13 +2,80 @@ import { createHash } from "crypto";
 import { NextRequest } from "next/server";
 import { supabase } from "@/lib/supabase";
 import { convertRequestOnPayment } from "@/lib/experience-request-review";
-import { sendOrderEmails, sendBookingEmails, sendAdminPaidAfterCancelAlert, type EmailOrderData, type BookingEmailData } from "@/lib/email";
+import {
+  sendOrderEmails, sendBookingEmails, sendAdminPaidAfterCancelAlert, sendAdminDuplicatePaymentAlert,
+  type EmailOrderData, type BookingEmailData,
+} from "@/lib/email";
 import { isDeadOrderStatus } from "@/lib/order-payment-state";
 import { decrementOrderItems } from "@/lib/order-bundles";
+import { rateLimit, rateLimitReset } from "@/lib/rate-limit";
 import { ECPAY_HASH_KEY, ECPAY_HASH_IV } from "@/lib/ecpay-env";
 
 const HASH_KEY = ECPAY_HASH_KEY;
 const HASH_IV = ECPAY_HASH_IV;
+
+// ── 重新取號前的舊代碼（openspec: ecpay-retry-old-code）────────────────────────
+// 會員中心「重新付款」與體驗預約每次結帳都會產生新的 MerchantTradeNo 並覆寫 ecpay_trade_no，
+// 但客人手上（或印出來的）前一組超商代碼／ATM 帳號在綠界那邊仍然有效。拿它去繳，通知帶的是
+// 舊編號，用 ecpay_trade_no 找不到。取號時在 CustomField1 帶了訂單／預約 id（納入 CheckMacValue，
+// 上面驗過章就不可能是偽造的），這裡用它找回那一筆。
+
+const DUPLICATE_ALERT_WINDOW_MS = 365 * 24 * 60 * 60 * 1000;
+
+const ok = () => new Response("1|OK", { headers: { "Content-Type": "text/plain" } });
+// 非 1|OK：綠界會隔 5～15 分鐘重送（當天最多四次）。只用在「這次沒處理完、重送才救得回來」的情況
+const retryLater = (reason: string) => new Response(`0|${reason}`, { headers: { "Content-Type": "text/plain" } });
+
+/**
+ * 兩組都繳了（重複付款）：通知業主退款。三道關：
+ * 1. 重讀該筆：ecpay_trade_no 已經是這組＝同一筆通知併發的另一個請求剛把它入帳，不是重複付款。
+ *    不擋的話會寄出「多收這組」，業主照做就是退掉唯一的一筆錢。已入帳編號也用重讀到的值。
+ *    重讀失敗就判斷不了：不寄、請綠界重送（這時還沒寫入任何東西，重送是安全的）
+ * 2. 去重：綠界重送同一筆通知時不能再寄。orders 沒有欄位可以記「這封寄過了」，加欄位要先跑
+ *    migration，所以借用 rate_limits 的原子遞增：同一組交易編號一年最多一封。資料庫故障時
+ *    rateLimit 會放行——多寄一封無害，漏寄才有害
+ * 3. 寄信失敗：退回去重名額並回報失敗，讓呼叫端回非 1|OK、綠界重送時再寄一次
+ *    （這筆多收的錢除了這封信沒有任何紀錄）
+ * @returns null＝處理完畢；字串＝沒處理完，呼叫端以它回 retryLater
+ */
+async function alertDuplicatePayment(d: {
+  table:         "orders" | "experience_bookings";
+  id:            string;
+  tradeNo:       string;
+  amount:        number | null;
+  customerName:  string;
+  customerEmail: string;
+}): Promise<string | null> {
+  const { data: fresh, error: freshError } = await supabase
+    .from(d.table).select("ecpay_trade_no").eq("id", d.id).maybeSingle();
+  if (freshError) {
+    console.error("重複付款判斷：重讀失敗，請綠界重送:", freshError);
+    return "Lookup Error";
+  }
+  if (fresh?.ecpay_trade_no === d.tradeNo) return null;
+
+  const key = `ecpay-duplicate-alert:${d.tradeNo}`;
+  if (!(await rateLimit(key, 1, DUPLICATE_ALERT_WINDOW_MS))) return null;
+
+  const kind = d.table === "orders" ? "order" : "booking";
+  console.error(`綠界重複付款（${kind}），需人工退款:`, d.id, d.tradeNo);
+  try {
+    await sendAdminDuplicatePaymentAlert({
+      kind,
+      id:            d.id,
+      tradeNo:       d.tradeNo,
+      paidTradeNo:   fresh?.ecpay_trade_no ?? null,
+      amount:        d.amount,
+      customerName:  d.customerName,
+      customerEmail: d.customerEmail,
+    });
+    return null;
+  } catch (e) {
+    console.error("重複付款警示寄送失敗，退回去重名額、請綠界重送:", e);
+    await rateLimitReset(key);
+    return "Alert Error";
+  }
+}
 
 
 function phpUrlencode(input: string): string {
@@ -52,19 +119,38 @@ export async function POST(req: NextRequest) {
 
   const rtnCode = params["RtnCode"];
   const tradeNo = params["MerchantTradeNo"];
+  // 取號時帶的訂單／預約 id；本修正上線前取的號沒有這個欄位（空字串）
+  const recordId = params["CustomField1"] || null;
+  // parseInt 而非 Number：Number("") 是 0，會把「金額不明」誤記成 0 元；NaN 才會落到 null
+  const tradeAmtRaw = Number.parseInt(params["TradeAmt"] ?? "", 10);
+  const tradeAmt = Number.isFinite(tradeAmtRaw) ? tradeAmtRaw : null;
 
   if (rtnCode === "1" && tradeNo) {
 
     // ── B 前綴：體驗預約付款 ─────────────────────────────────────────────────
     if (tradeNo.startsWith("B")) {
-      // 計算 participants_due_at（session_date - 5 天）需先知道場次日期
-      const { data: sessionInfo } = await supabase
+      // 找出這筆付款屬於哪一筆預約：先用交易編號；對不到就用 CustomField1（重新結帳前的舊代碼）。
+      // 一併取場次日期：計算 participants_due_at（session_date - 5 天）要用
+      const BOOKING_COLS = "id, ecpay_trade_no, booker_name, booker_email, session:experience_sessions(session_date)";
+      const { data: byTradeNo, error: lookupError } = await supabase
         .from("experience_bookings")
-        .select("session:experience_sessions(session_date)")
+        .select(BOOKING_COLS)
         .eq("ecpay_trade_no", tradeNo)
-        .single();
+        .maybeSingle();
+      const { data: byRecordId, error: fallbackError } = !lookupError && !byTradeNo && recordId
+        ? await supabase.from("experience_bookings").select(BOOKING_COLS).eq("id", recordId).maybeSingle()
+        : { data: null, error: null };
+      // 查詢失敗不能當成「找不到」回 1|OK——那樣綠界不會再送，這筆付款就漏了
+      if (lookupError || fallbackError) {
+        console.error("綠界付款通知：查詢體驗預約失敗，請綠界重送:", lookupError ?? fallbackError);
+        return retryLater("Lookup Error");
+      }
+      const target = byTradeNo ?? byRecordId;
+      const isOldCode = !byTradeNo && !!byRecordId;
 
-      const rawDate = (sessionInfo?.session as { session_date?: string } | null)?.session_date;
+      if (!target) return ok();
+
+      const rawDate = (target.session as { session_date?: string } | null)?.session_date;
       let participantsDueAt: string | null = null;
       if (rawDate) {
         const d = new Date(`${rawDate}T00:00:00`);
@@ -72,15 +158,18 @@ export async function POST(req: NextRequest) {
         participantsDueAt = d.toISOString();
       }
 
-      // 冪等性：僅當預約仍為 pending_payment 時才確認，避免綠界重送通知導致重複寄信
+      // 冪等性：僅當預約仍為 pending_payment 時才確認，避免綠界重送通知導致重複寄信。
+      // ecpay_trade_no 寫成實際入帳的這組：一般路徑是同值，舊代碼則改回它——
+      // 之後這組的重送會走回「用交易編號找到」的路徑，不會被誤判成重複付款
       const { data: booking, error: bookingError } = await supabase
         .from("experience_bookings")
         .update({
           status:              "confirmed",
           paid_at:             new Date().toISOString(),
+          ecpay_trade_no:      tradeNo,
           ...(participantsDueAt ? { participants_due_at: participantsDueAt } : {}),
         })
-        .eq("ecpay_trade_no", tradeNo)
+        .eq("id", target.id)
         .eq("status", "pending_payment")
         .select("*, session:experience_sessions(session_date, start_time, experience_types(name))")
         .maybeSingle();
@@ -112,16 +201,15 @@ export async function POST(req: NextRequest) {
         // 但超商代碼可以過好幾天才繳。後者以前會整筆漏掉：錢進了綠界，系統沒有任何紀錄。
         // 現在把它轉成待退款，接上既有的待退款提醒，並立刻通知業主（openspec: paid-after-cancel-guard）。
         // 條件含 paid_at 為空：付款後才取消的預約本來就有 paid_at，重送的通知也不會再寄第二封。
-        // parseInt 而非 Number：Number("") 是 0，會把「金額不明」誤記成「退 0 元」；NaN 才會落到 null（＝全額）
-        const tradeAmt = Number.parseInt(params["TradeAmt"] ?? "", 10);
         const { data: lateBooking } = await supabase
           .from("experience_bookings")
           .update({
-            paid_at:       new Date().toISOString(),
-            refund_status: "pending",
-            refund_amount: Number.isFinite(tradeAmt) ? tradeAmt : null, // null＝全額
+            paid_at:        new Date().toISOString(),
+            refund_status:  "pending",
+            refund_amount:  tradeAmt, // null＝全額
+            ecpay_trade_no: tradeNo,  // 同上：記下實際入帳的這組
           })
-          .eq("ecpay_trade_no", tradeNo)
+          .eq("id", target.id)
           .eq("status", "cancelled")
           .is("paid_at", null)
           .select("id, booker_name, booker_email")
@@ -133,10 +221,21 @@ export async function POST(req: NextRequest) {
             kind:          "booking",
             id:            lateBooking.id,
             provider:      "綠界",
-            amount:        Number.isFinite(tradeAmt) ? tradeAmt : null,
+            amount:        tradeAmt,
             customerName:  lateBooking.booker_name,
             customerEmail: lateBooking.booker_email,
           }).catch(console.error);
+        } else if (isOldCode) {
+          // 舊代碼、而預約已經用另一組付過（已確認／已完成／付款後才取消）：兩組都繳了
+          const retry = await alertDuplicatePayment({
+            table:         "experience_bookings",
+            id:            target.id,
+            tradeNo,
+            amount:        tradeAmt,
+            customerName:  target.booker_name,
+            customerEmail: target.booker_email,
+          });
+          if (retry) return retryLater(retry);
         }
       }
 
@@ -145,13 +244,54 @@ export async function POST(req: NextRequest) {
 
     // ── T 前綴：一般商品訂單付款 ─────────────────────────────────────────────
     // 冪等性：僅當訂單仍為 pending 時才標記 paid，避免綠界重送通知導致重複扣庫存/寄信
-    const { data: order, error } = await supabase
+    let { data: order, error } = await supabase
       .from("orders")
       .update({ payment_status: "paid" })
       .eq("ecpay_trade_no", tradeNo)
       .eq("payment_status", "pending")
       .select("*")
       .maybeSingle();
+
+    // 交易編號對不到待付款的訂單：可能是客人在會員中心重新付款前取的舊代碼
+    if (!error && !order && recordId) {
+      const { data: owner, error: ownerError } = await supabase
+        .from("orders")
+        .select("id, ecpay_trade_no, customer_name, customer_email")
+        .eq("id", recordId)
+        .maybeSingle();
+      // 查詢失敗不能當成「找不到」回 1|OK——那樣綠界不會再送，這筆付款就漏了
+      if (ownerError) {
+        console.error("綠界付款通知：用 CustomField1 查訂單失敗，請綠界重送:", ownerError);
+        return retryLater("Lookup Error");
+      }
+
+      // 編號相同＝已入帳那組的重送，什麼都不做（與一般路徑相同）
+      if (owner && owner.ecpay_trade_no !== tradeNo) {
+        // 仍待付款 → 照首次付款處理（下面既有流程，含已取消的處理）。
+        // ecpay_trade_no 改成實際入帳的這組：後台顯示的編號對得上綠界後台，
+        // 這組的重送也會走回上面的一般路徑被當成重送，不會被誤判成重複付款
+        ({ data: order, error } = await supabase
+          .from("orders")
+          .update({ payment_status: "paid", ecpay_trade_no: tradeNo })
+          .eq("id", owner.id)
+          .eq("payment_status", "pending")
+          .select("*")
+          .maybeSingle());
+
+        // 已不是待付款：先前已用另一組付過，兩組都繳了
+        if (!error && !order) {
+          const retry = await alertDuplicatePayment({
+            table:         "orders",
+            id:            owner.id,
+            tradeNo,
+            amount:        tradeAmt,
+            customerName:  owner.customer_name,
+            customerEmail: owner.customer_email,
+          });
+          if (retry) return retryLater(retry);
+        }
+      }
+    }
 
     if (error) {
       console.error("更新訂單付款狀態失敗:", error);

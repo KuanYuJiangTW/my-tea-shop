@@ -1442,6 +1442,79 @@ export async function sendAdminPaidAfterCancelAlert(data: {
   });
 }
 
+// ─── 同一筆訂單／預約收到第二筆綠界付款（openspec: ecpay-retry-old-code）──────────
+
+// 客人先取了超商代碼／ATM 帳號，之後又按「重新付款」取得第二組，結果兩組都繳了。
+// 訂單／預約本身已經用其中一筆入帳、照常處理；多收的這筆要靠業主到綠界後台退。
+export async function sendAdminDuplicatePaymentAlert(data: {
+  kind:          "order" | "booking";
+  id:            string;
+  tradeNo:       string;          // 多收的這筆的綠界特店交易編號（退款時用它找）
+  paidTradeNo:   string | null;   // 已經入帳的那筆
+  amount:        number | null;   // 多收的這筆的實收金額；不知道時為 null
+  customerName:  string;
+  customerEmail: string;
+}) {
+  const base = process.env.NEXT_PUBLIC_BASE_URL ?? "https://taiwantea.store";
+  const what = data.kind === "order" ? "訂單" : "預約";
+  const adminUrl = data.kind === "order"
+    ? `${base}/admin/orders/${data.id}`
+    : `${base}/admin/experiences/bookings`;
+  const amountLabel = data.amount === null ? "（請到綠界後台確認）" : `NT$ ${data.amount.toLocaleString()}`;
+
+  const html = `<!DOCTYPE html>
+<html lang="zh-TW">
+<head><meta charset="UTF-8"></head>
+<body style="margin:0;padding:0;background:#F5F0E8;font-family:'Helvetica Neue',Arial,sans-serif;">
+  <table width="100%" cellpadding="0" cellspacing="0" style="background:#F5F0E8;padding:40px 20px;">
+    <tr><td align="center">
+      <table width="100%" cellpadding="0" cellspacing="0" style="max-width:580px;">
+        <tr><td style="background:#dc2626;border-radius:16px 16px 0 0;padding:28px 40px;text-align:center;">
+          <div style="font-size:14px;font-weight:700;color:#ffffff;letter-spacing:2px;">⚠️ 同一筆${what}收到兩筆付款</div>
+          <div style="font-size:22px;font-weight:700;color:#ffffff;margin-top:4px;">霧抉茶後台</div>
+        </td></tr>
+        <tr><td style="background:#ffffff;padding:40px;">
+          <h2 style="margin:0 0 16px;font-size:18px;color:#3D4A42;">這筆${what}已經付過款，又收到一筆綠界付款</h2>
+          <table width="100%" cellpadding="0" cellspacing="0" style="background:#F5F0E8;border-radius:10px;padding:20px;">
+            <tr><td style="color:#6B7B6E;font-size:13px;padding:4px 0;">${what}編號</td><td style="color:#3D4A42;font-size:13px;font-weight:600;">${escapeHtml(data.id)}</td></tr>
+            <tr><td style="color:#6B7B6E;font-size:13px;padding:4px 0;">多收的交易編號</td><td style="color:#dc2626;font-size:13px;font-weight:700;">${escapeHtml(data.tradeNo)}</td></tr>
+            <tr><td style="color:#6B7B6E;font-size:13px;padding:4px 0;">多收金額</td><td style="color:#dc2626;font-size:16px;font-weight:700;">${amountLabel}</td></tr>
+            <tr><td style="color:#6B7B6E;font-size:13px;padding:4px 0;">已入帳的交易編號</td><td style="color:#3D4A42;font-size:13px;">${escapeHtml(data.paidTradeNo ?? "（未知）")}</td></tr>
+            <tr><td style="color:#6B7B6E;font-size:13px;padding:4px 0;">客人</td><td style="color:#3D4A42;font-size:13px;">${escapeHtml(data.customerName)}</td></tr>
+            <tr><td style="color:#6B7B6E;font-size:13px;padding:4px 0;">Email</td><td style="color:#3D4A42;font-size:13px;">${escapeHtml(data.customerEmail)}</td></tr>
+          </table>
+          <p style="margin:20px 0 8px;font-size:13px;color:#3D4A42;line-height:1.7;">
+            常見原因：客人先取得超商代碼或 ATM 帳號，之後又在會員中心按「重新付款」取得第二組，結果兩組都繳了。
+            這筆${what}先前已經用「已入帳的交易編號」那筆付款入帳；系統沒有因為這筆再扣庫存或寄信給客人。
+            若這筆${what}已經取消，先前那筆另有一封「已取消的${what}收到付款」通知，兩筆都要退。
+          </p>
+          <p style="margin:12px 0 0;font-size:13px;color:#3D4A42;line-height:1.7;">
+            <strong>請處理：</strong>到綠界後台用「多收的交易編號」找到這筆、辦理退款，再聯絡客人說明。
+          </p>
+          <p style="margin:20px 0 0;font-size:13px;">
+            <a href="${adminUrl}" style="color:#dc2626;">到後台看這筆${what}</a>
+          </p>
+        </td></tr>
+        <tr><td style="background:#F5F0E8;border-radius:0 0 16px 16px;padding:20px 40px;text-align:center;">
+          <p style="margin:0;font-size:12px;color:#9CA89E;">此為系統自動通知</p>
+        </td></tr>
+      </table>
+    </td></tr>
+  </table>
+</body>
+</html>`;
+
+  const { error } = await getResend().emails.send({
+    from:    FROM,
+    to:      ADMIN,
+    subject: `【後台】⚠️ ${what}重複付款 ${amountLabel}——需要退款`,
+    html,
+  });
+  // Resend 的 API 錯誤是「回傳」而不是丟出。這封寄失敗必須讓呼叫端知道：
+  // 這筆多收的錢沒有任何欄位記錄，呼叫端會退回去重名額、回非 1|OK 讓綠界稍後重送
+  if (error) throw new Error(`重複付款警示寄送失敗：${error.message}`);
+}
+
 // ─── 管理者待退款對帳提醒 ──────────────────────────────────────────────────────
 
 // 現金退款目前是純人工（要去綠界後台操作，再回本站後台標記 processed）。
