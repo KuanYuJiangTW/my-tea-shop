@@ -887,9 +887,9 @@ the API may result in the temporary or permanent suspension」。次要因素是
 - 零碎：Sanity FAQ 可補三條（帶長輩／推車、下雨、幾點到最好）；ChatWidget 被浮動條頂上去沒在真手機看過。
 - 5 個 openspec change 的去向待確認：`tea-process-multi-tea` 等 checker 複驗、`ai-search-seo` 等 Cloudflare 數據、`experience-open-class-request` 等上線實跑、`coupon-shipping-touchpoints` 等確認 `CRON_SECRET`、`experience-seasonal-ordering` 還在寫（3.3／3.4／4.4）。
 - 四份 agent 記憶仍是「種子」，尚未經實際使用累積；Vercel MCP 尚未安裝。
-- **沖泡攻略**（`docs/brewing-guide-draft.md` 第 3 版，分支 `docs/brewing-guide`；文章系統已上線，表格可用）：業主 12-19 兩輪已答泡數、冷泡、金萱海拔、老師名字（原話 `owner-source-quotes.md` §3B）；比對業主附的 Google 截圖、業主第三輪決定後，第 3 版草稿已完成，**只剩業主秤一匙茶**（草稿第三節 A）；文章有表格，要等 `feat/article-content-upgrade` 合併上線才能寫進 Sanity
+- **沖泡攻略**（`docs/brewing-guide-draft.md` 第 4 版，分支 `docs/brewing-guide`；文章系統已上線，表格可用）：業主 12-19 兩輪已答泡數、冷泡、金萱海拔、老師名字（原話 `owner-source-quotes.md` §3B）；比對業主附的 Google 截圖、業主第三輪決定後，第 4 版草稿已完成；12-19 業主秤好中式湯匙（平匙約 6g，§3B.7）已寫進文章；**剩業主秤西式湯匙**（草稿第三節 A），之後就能寫進 Sanity（文章系統已上線；寫入前要業主同意）
 - **東方美人重新上架前要改描述**：下架中的 `dong-fang-mei-ren` 商品描述寫「天然無農藥環境」（農藥宣稱，JUDG-11）。蜜香紅茶全站更正已於 12-19 完成（PR #44 合併、資料庫由業主從後台改、Sanity 查過、deploy-check 13/13）
-- **沖泡攻略之後再補（業主 12-19 交代要提醒）**：實拍照片（每款乾茶／茶湯／葉底、冷泡瓶、馬克杯加濾網）、英文版、建議用什麼水、茶葉保存、一次泡一大壺的泡法、蜜香紅茶奶茶做法
+- **沖泡攻略之後再補（業主 12-19 交代要提醒）**：實拍照片（每款乾茶／茶湯／葉底、冷泡瓶、馬克杯加濾網）、英文版、建議用什麼水、茶葉保存、一次泡一大壺的泡法、蜜香紅茶奶茶做法、量匙重量、中式湯匙裝茶照片
 
 > 已結案移除：「業主要跑 `supabase/add_bird_report.sql`」——2026-09-23 正式站攻略文已顯示 9/22 的鳥況回報，表已建立、功能在跑。
 > 這裡是**全檔唯一的待辦清單**。**一律維護在本檔最後一節**——hook 只讀最後一節，開新節時要把這份清單一併搬過去。按輕重排且**刻意一項一行**。
