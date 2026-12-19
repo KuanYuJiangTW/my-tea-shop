@@ -24,6 +24,7 @@
       "products": "產品",
       "process": "製茶過程",
       "experiences": "茶山體驗",
+      "teaGuide": "茶知識",
       "about": "關於我們",
       "contact": "聯絡我們",
       "chatAssistant": "AI 茶葉顧問"
@@ -46,6 +47,7 @@
         "products": "茶葉產品",
         "alishan": "阿里山高山茶指南",
         "process": "製茶過程",
+        "teaGuide": "茶知識",
         "about": "關於我們",
         "cart": "購物車"
       },
@@ -252,6 +254,7 @@
     "altitude": "海拔",
     "type": "茶種",
     "moreTeas": "其他茶款",
+    "brewLink": "這款怎麼泡",
     "processLink": "看製茶過程與茶葉來源"
   },
   "experiences": {
