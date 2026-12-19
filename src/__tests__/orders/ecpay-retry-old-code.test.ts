@@ -417,6 +417,22 @@ describe("付款通知：重新付款前的舊代碼（商品訂單）", () => {
     expect(h.dupAlert).toHaveBeenCalledTimes(2);
   });
 
+  it("寄重複付款警示前重讀失敗 → 判斷不了是不是併發的同一筆，不寄、回非 1|OK；重送時資料庫恢復就補寄", async () => {
+    fakeDb.state.tables.orders = [order({ payment_status: "paid", ecpay_trade_no: NEW })];
+    // 第 1 次 from("orders") 主路徑對不到、第 2 次用 CustomField1 讀到、第 3 次條件式入帳落空、第 4 次重讀
+    beforeNthQuery("orders", 4, () => fakeDb.state.failSelectsOn.add("orders"));
+
+    const res = await ecpayReturn(ecpayPaid(OLD, 1260, ORDER_ID));
+    expect(await res.text()).toBe("0|Lookup Error");
+    expect(h.dupAlert).not.toHaveBeenCalled();
+    expect(orderRow()).toMatchObject({ payment_status: "paid", ecpay_trade_no: NEW });
+
+    fakeDb.state.failSelectsOn.clear();
+    const resend = await ecpayReturn(ecpayPaid(OLD, 1260, ORDER_ID));
+    expect(await resend.text()).toBe("1|OK");
+    expect(h.dupAlert).toHaveBeenCalledTimes(1);
+  });
+
   it("用 CustomField1 查訂單時資料庫出錯 → 回非 1|OK 讓綠界重送，不當成找不到", async () => {
     fakeDb.state.tables.orders = [order({ ecpay_trade_no: NEW })];
     fakeDb.state.failSelectsOn.add("orders");

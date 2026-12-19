@@ -29,13 +29,14 @@ const retryLater = (reason: string) => new Response(`0|${reason}`, { headers: { 
 /**
  * 兩組都繳了（重複付款）：通知業主退款。三道關：
  * 1. 重讀該筆：ecpay_trade_no 已經是這組＝同一筆通知併發的另一個請求剛把它入帳，不是重複付款。
- *    不擋的話會寄出「多收這組」，業主照做就是退掉唯一的一筆錢。已入帳編號也用重讀到的值
+ *    不擋的話會寄出「多收這組」，業主照做就是退掉唯一的一筆錢。已入帳編號也用重讀到的值。
+ *    重讀失敗就判斷不了：不寄、請綠界重送（這時還沒寫入任何東西，重送是安全的）
  * 2. 去重：綠界重送同一筆通知時不能再寄。orders 沒有欄位可以記「這封寄過了」，加欄位要先跑
  *    migration，所以借用 rate_limits 的原子遞增：同一組交易編號一年最多一封。資料庫故障時
  *    rateLimit 會放行——多寄一封無害，漏寄才有害
  * 3. 寄信失敗：退回去重名額並回報失敗，讓呼叫端回非 1|OK、綠界重送時再寄一次
  *    （這筆多收的錢除了這封信沒有任何紀錄）
- * @returns false＝寄信失敗，呼叫端應回 retryLater
+ * @returns null＝處理完畢；字串＝沒處理完，呼叫端以它回 retryLater
  */
 async function alertDuplicatePayment(d: {
   table:         "orders" | "experience_bookings";
@@ -44,12 +45,17 @@ async function alertDuplicatePayment(d: {
   amount:        number | null;
   customerName:  string;
   customerEmail: string;
-}): Promise<boolean> {
-  const { data: fresh } = await supabase.from(d.table).select("ecpay_trade_no").eq("id", d.id).maybeSingle();
-  if (fresh?.ecpay_trade_no === d.tradeNo) return true;
+}): Promise<string | null> {
+  const { data: fresh, error: freshError } = await supabase
+    .from(d.table).select("ecpay_trade_no").eq("id", d.id).maybeSingle();
+  if (freshError) {
+    console.error("重複付款判斷：重讀失敗，請綠界重送:", freshError);
+    return "Lookup Error";
+  }
+  if (fresh?.ecpay_trade_no === d.tradeNo) return null;
 
   const key = `ecpay-duplicate-alert:${d.tradeNo}`;
-  if (!(await rateLimit(key, 1, DUPLICATE_ALERT_WINDOW_MS))) return true;
+  if (!(await rateLimit(key, 1, DUPLICATE_ALERT_WINDOW_MS))) return null;
 
   const kind = d.table === "orders" ? "order" : "booking";
   console.error(`綠界重複付款（${kind}），需人工退款:`, d.id, d.tradeNo);
@@ -63,11 +69,11 @@ async function alertDuplicatePayment(d: {
       customerName:  d.customerName,
       customerEmail: d.customerEmail,
     });
-    return true;
+    return null;
   } catch (e) {
     console.error("重複付款警示寄送失敗，退回去重名額、請綠界重送:", e);
     await rateLimitReset(key);
-    return false;
+    return "Alert Error";
   }
 }
 
@@ -221,7 +227,7 @@ export async function POST(req: NextRequest) {
           }).catch(console.error);
         } else if (isOldCode) {
           // 舊代碼、而預約已經用另一組付過（已確認／已完成／付款後才取消）：兩組都繳了
-          const sent = await alertDuplicatePayment({
+          const retry = await alertDuplicatePayment({
             table:         "experience_bookings",
             id:            target.id,
             tradeNo,
@@ -229,7 +235,7 @@ export async function POST(req: NextRequest) {
             customerName:  target.booker_name,
             customerEmail: target.booker_email,
           });
-          if (!sent) return retryLater("Alert Error");
+          if (retry) return retryLater(retry);
         }
       }
 
@@ -274,7 +280,7 @@ export async function POST(req: NextRequest) {
 
         // 已不是待付款：先前已用另一組付過，兩組都繳了
         if (!error && !order) {
-          const sent = await alertDuplicatePayment({
+          const retry = await alertDuplicatePayment({
             table:         "orders",
             id:            owner.id,
             tradeNo,
@@ -282,7 +288,7 @@ export async function POST(req: NextRequest) {
             customerName:  owner.customer_name,
             customerEmail: owner.customer_email,
           });
-          if (!sent) return retryLater("Alert Error");
+          if (retry) return retryLater(retry);
         }
       }
     }
