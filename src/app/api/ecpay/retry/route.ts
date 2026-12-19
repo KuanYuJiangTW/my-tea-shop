@@ -2,7 +2,7 @@ import { createHash } from "crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { createSupabaseServerClient } from "@/lib/supabase-server";
 import { supabase } from "@/lib/supabase";
-import { ECPAY_CHECKOUT_URL , ECPAY_MERCHANT_ID, ECPAY_HASH_KEY, ECPAY_HASH_IV } from "@/lib/ecpay-env";
+import { ECPAY_CHECKOUT_URL , ECPAY_MERCHANT_ID, ECPAY_HASH_KEY, ECPAY_HASH_IV, ecpayCallbackBase } from "@/lib/ecpay-env";
 
 const MERCHANT = ECPAY_MERCHANT_ID;
 const HASH_KEY = ECPAY_HASH_KEY;
@@ -99,10 +99,9 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "訂單已完成付款" }, { status: 400 });
   }
 
-  const base =
-    req.headers.get("origin") ||
-    process.env.NEXT_PUBLIC_BASE_URL ||
-    "https://taiwantea.store";
+  // 與下單、體驗結帳同一套（正式站用 NEXT_PUBLIC_BASE_URL，測試模式用請求實際的網域）。
+  // 以前用 Origin header：它由用戶端決定，帶錯時綠界會把付款通知送到別的網域（openspec: ecpay-small-gaps）
+  const base = ecpayCallbackBase(req);
 
   const params: Record<string, string> = {
     ChoosePayment:     "ALL",

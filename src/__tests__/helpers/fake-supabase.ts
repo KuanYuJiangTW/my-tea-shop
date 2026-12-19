@@ -23,6 +23,8 @@ function createFakeSupabase() {
     failUpdatesOn: new Set<string>(),
     /** 讓測試模擬某個表的查詢（select）失敗 */
     failSelectsOn: new Set<string>(),
+    /** 讓測試模擬某個表的新增（insert）失敗：不寫入任何列 */
+    failInsertsOn: new Set<string>(),
   };
 
   function from(table: string) {
@@ -37,6 +39,9 @@ function createFakeSupabase() {
       }
       if (op === "select" && state.failSelectsOn.has(table)) {
         return { data: [], error: { code: "XX000", message: `simulated select failure on ${table}` } };
+      }
+      if (op === "insert" && state.failInsertsOn.has(table)) {
+        return { data: [], error: { code: "XX000", message: `simulated insert failure on ${table}` } };
       }
       if (op === "insert") {
         rows.push(...inserted);
@@ -106,6 +111,7 @@ function createFakeSupabase() {
       state.rpcCalls = [];
       state.failUpdatesOn = new Set();
       state.failSelectsOn = new Set();
+      state.failInsertsOn = new Set();
     },
     table(name: string): Row[] {
       return (state.tables[name] ??= []);

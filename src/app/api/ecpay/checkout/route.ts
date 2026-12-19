@@ -257,24 +257,27 @@ export async function POST(req: NextRequest) {
     points_used:      pointsUsed,
   }).select("id").single();
 
-  if (dbError) {
+  // 建單失敗就不發代碼：以前照樣回傳付款參數，客人繳了之後系統找不到任何訂單（openspec: ecpay-small-gaps）。
+  // 到這裡只做過唯讀查詢與限流計數，折價券與點數都還沒動，不需要回滾
+  if (dbError || !orderData) {
     console.error("建立訂單失敗:", dbError);
-  } else if (orderData) {
-    if (couponId && couponType === "batch") {
-      await supabase.from("coupons").update({ used_at: new Date().toISOString(), order_id: orderData.id }).eq("id", couponId);
-    } else if (couponId && couponType === "universal") {
-      await recordCouponUsage({ templateId: couponId, userId, orderId: orderData.id });
-    }
-    if (pointsUsed > 0) {
-      await deductPoints({
-        userId,
-        points: pointsUsed,
-        orderId: orderData.id,
-        description: `訂單折抵 NT$${pointsDiscount}`,
-      });
-    }
-    // 注意：點數累積（earn）在管理後台確認完成後才發放
+    return NextResponse.json({ error: "建立訂單失敗，請稍後再試" }, { status: 500 });
   }
+
+  if (couponId && couponType === "batch") {
+    await supabase.from("coupons").update({ used_at: new Date().toISOString(), order_id: orderData.id }).eq("id", couponId);
+  } else if (couponId && couponType === "universal") {
+    await recordCouponUsage({ templateId: couponId, userId, orderId: orderData.id });
+  }
+  if (pointsUsed > 0) {
+    await deductPoints({
+      userId,
+      points: pointsUsed,
+      orderId: orderData.id,
+      description: `訂單折抵 NT$${pointsDiscount}`,
+    });
+  }
+  // 注意：點數累積（earn）在管理後台確認完成後才發放
 
   const params: Record<string, string> = {
     ChoosePayment:     "ALL",
@@ -289,7 +292,7 @@ export async function POST(req: NextRequest) {
     TotalAmount:       String(Math.round(totalAmount)),
     TradeDesc:         "WuJueTea",
     // 訂單 id：客人之後若在會員中心重新取號，這組代碼的付款通知仍找得回訂單（openspec: ecpay-retry-old-code）
-    ...(orderData ? { CustomField1: orderData.id } : {}),
+    CustomField1:      orderData.id,
   };
 
   params.CheckMacValue = buildCheckMacValue(params);
