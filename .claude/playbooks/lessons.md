@@ -197,6 +197,12 @@
 - 規則：在 worktree 跑 /verify 前先 `ls node_modules/.bin/tsc .env.local`。缺 `node_modules` 且與主 checkout 的 `package-lock.json` 相同時，用 `cmd //c "mklink /J node_modules C:\Users\Koung\my-tea-shop\node_modules"` 借用（C 槽空間有限，不要 `npm ci`）；缺 `.env.local` 就從主 checkout 複製，先 `git check-ignore -v .env.local` 確認會被忽略。tsc 通過要附 `npx tsc --version` 與 `--listFilesOnly | grep -c <改過的路徑>` 才算有鑑別力。收尾時 `cmd //c rmdir node_modules`（只刪連結，不會動到主 checkout）並刪掉 `.env.local`
 - 去處：暫存於此（JUDG-8「exit 0 不是證據」的又一例；環境事實下次精簡時併入 diagnosis.md 事實表）
 
+## 2026-12-20 自架 Google 字型：UA 不同，Google 回的 woff2 就不同；public/ 底下的新副檔名會被 proxy 攔
+- 情境：把 next/font/google 改成自架（build 不連網）。第一次用 Windows 版 Chrome UA 下載，221 檔總大小和正式站幾乎一樣，但 sha1 全部不同（表格數不同，Google 依 UA 給不同建置）。Turbopack 實際用的 UA 要從 `node_modules/@next/swc-*/*.node` 用 `grep -a "Mozilla/5.0"` 撈（Mac Chrome 104），換成它之後 221 檔逐位元相同。另外 `src/proxy.ts` 的 matcher 只排除圖片副檔名，`/fonts/*.woff2` 每一檔都會跑 `supabase.auth.getUser()`
+- 代價：差點交出「看起來一樣、其實字型檔不同」的版本，比對才發現；proxy 那條若沒看到，每頁 ~50 個字型請求都要多打一次 Supabase
+- 規則：重現框架下載的外部資源時，先找出框架實際送的請求參數（UA、查詢字串），用 sha1 對照舊 build 的 `.next/static/media` 證明逐位元相同；在 `public/` 新增一種副檔名的靜態檔時，同時把副檔名加進 `src/proxy.ts` matcher 的排除清單，並 `curl -D -` 確認回應沒有 CSP 標頭（有＝proxy 有跑）
+- 去處：暫存於此
+
 ## 已歸檔（2026-08-06 精簡 18 條；08-15 再 2 條；08-25 再 17 條；08-27 再 15 條；09-04 再 14 條）
 
 > 過時、已升格為正式規則、或屬於一次性環境事實的條目壓成一行。原文見 git 歷史。

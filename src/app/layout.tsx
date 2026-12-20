@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import "./fonts.css";
 import "./globals.css";
 import { headers } from "next/headers";
 import { CartProvider } from "@/context/CartContext";
@@ -7,31 +8,19 @@ import GoogleAnalytics from "@/components/GoogleAnalytics";
 import LineTag from "@/components/LineTag";
 import SiteChrome from "@/components/SiteChrome";
 import ChatWidget from "@/components/ChatWidget";
-import { Geist, Noto_Sans_TC, Noto_Serif_TC } from "next/font/google";
-import { cn } from "@/lib/utils";
+import { preload } from "react-dom";
+import { FONT_PRELOADS } from "@/lib/font-preloads";
 import { NextIntlClientProvider } from "next-intl";
 import { getLocale, getMessages, getTranslations } from "next-intl/server";
 import { openGraphFor } from "@/lib/seo";
 
-// 字體單一來源：三支都走 next/font（自架 + 自動 preload），globals.css 不再定義字體變數。
-// 拉丁字排在 font-sans 最前面走 Geist，中文由 Noto Sans TC 接手——這是既有的視覺結果，
-// 過去靠 tailwind fallback 鏈碰巧成立，現在改為明確宣告。
-const geist = Geist({ subsets: ["latin"], variable: "--font-latin", display: "swap" });
-// 字重依實際用量而定（`grep font-medium` 等統計）：
-//   300 全站 0 處 → 拿掉（舊 @import 白載）
-//   600 全站 81 處，但舊 @import 沒載 → 補上，中文 semibold 先前是瀏覽器假造的
-const notoSansTC = Noto_Sans_TC({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-  variable: "--font-sans",
-  display: "swap",
-});
-const notoSerifTC = Noto_Serif_TC({
-  subsets: ["latin"],
-  weight: ["400", "600", "700"],
-  variable: "--font-serif",
-  display: "swap",
-});
+// 字體單一來源：自架字型。`./fonts.css`（由 scripts/sync-google-fonts.mjs 產生）定義 @font-face
+// 與 --font-latin／--font-sans／--font-serif 三個變數；globals.css 不再定義字體變數。
+// 為什麼不用 next/font/google：它每次 build 都連 Google 下載 221 個檔，任一失敗 build 就中斷
+// （2026-12-19～20 一天三次）。自架的字型檔與當時 next/font 下載的逐位元相同、切片相同，畫面不變。
+// 拉丁字排在 font-sans 最前面走 Geist，中文由 Noto Sans TC 接手（見 tailwind.config.ts）。
+// 字重（要改就改產生腳本再重跑）：Noto Sans TC 400/500/600/700、Noto Serif TC 400/600/700、
+// Geist 可變字重。300 全站 0 處所以不載；600 全站 81 處要載，否則中文 semibold 是瀏覽器假造的。
 
 export const viewport: Viewport = {
   viewportFit: "cover",
@@ -92,11 +81,15 @@ export default async function RootLayout({
   const nonce = (await headers()).get("x-nonce") ?? undefined;
   const locale = await getLocale();
   const messages = await getMessages();
+  // 等同 next/font 的 subsets: ["latin"]：三支字型的 latin 切片提早下載（React 會輸出成 Link 標頭）
+  for (const href of FONT_PRELOADS) {
+    preload(href, { as: "font", type: "font/woff2", crossOrigin: "anonymous" });
+  }
 
   return (
     <html
       lang={locale === "en" ? "en" : "zh-TW"}
-      className={cn("font-sans", geist.variable, notoSansTC.variable, notoSerifTC.variable)}
+      className="font-sans"
     >
       <body>
         <GoogleAnalytics nonce={nonce} />

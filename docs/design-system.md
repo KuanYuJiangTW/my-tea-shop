@@ -377,14 +377,20 @@ Bottega／Belmond／六善／星のや／涵碧樓／茶籽堂／八代目儀兵
 
 | 變數 | 字型 | 來源 |
 |---|---|---|
-| `--font-latin` | Geist | `next/font`（拉丁字） |
-| `--font-sans` | Noto Sans TC | `next/font`（中文內文） |
-| `--font-serif` | Noto Serif TC | `next/font`（標題） |
+| `--font-latin` | Geist | 自架（拉丁字） |
+| `--font-sans` | Noto Sans TC | 自架（中文內文） |
+| `--font-serif` | Noto Serif TC | 自架（標題） |
+
+- **自架**＝字型檔放在 `public/fonts/`，`src/app/fonts.css` 定義 `@font-face` 與變數，兩者都由
+  `node scripts/sync-google-fonts.mjs` 從 Google Fonts 下載產生（檔案、unicode-range 切片與 Google
+  原樣相同，只下載頁面用到的字）。**build 不連網**——2026-12-20 起不再用 `next/font/google`，
+  因為它每次 build 都要下載 221 個檔，任一失敗就中斷部署。
 
 - `font-sans` 的實際鏈：`Geist → Noto Sans TC → sans-serif`。拉丁字走 Geist、中文回退 Noto。
 - `h1`–`h3` 由 `globals.css` 強制襯線，不需逐處加 `font-serif`。
 - **已載入字重**：Sans `400/500/600/700`、Serif `400/600/700`。用其他字重會觸發瀏覽器假造。
-- **禁止**在 CSS 用 `@import` 拉字型（render-blocking）。要加字型一律走 `next/font`。
+- **禁止**在 CSS 用 `@import` 拉外部字型（render-blocking），也不要改回 `next/font/google`。
+  要加字型或字重：改 `scripts/sync-google-fonts.mjs` 的 `FONTS` 設定後重跑，連同產物一起 commit。
 
 ### 3.1 字級尺度（內文端）
 
@@ -428,7 +434,7 @@ CJK 舒適區在 1.7–1.9。**放寬行高的效果不亞於放大字級**，�
 一保堂 21px/500）。700 的明體中文大字是賣場招牌的語彙。
 
 **只用已載入的 400／600／700**。`font-medium`(500) 在 Serif 沒有載入，會觸發瀏覽器假造——
-要用 500 得先在 `layout.tsx` 的 `notoSerifTC.weight` 補上，那是一次額外的字型下載。
+要用 500 得先在 `scripts/sync-google-fonts.mjs` 的 Noto Serif TC 字重補上並重跑，那是一次額外的字型下載。
 
 ### 3.3 字距（2026-09-02 起）
 
