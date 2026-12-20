@@ -3,6 +3,7 @@ import { createSupabaseServerClient } from "@/lib/supabase-server";
 import { supabase as adminSupabase } from "@/lib/supabase";
 import { refundOrderPoints } from "@/lib/points";
 import { isBundleOrderItem, restoreBundleStock } from "@/lib/order-bundles";
+import { shouldRestoreStockOnCancel } from "@/lib/order-payment-state";
 
 const CANCELLABLE_STATUSES = ["new"];
 
@@ -53,8 +54,8 @@ export async function POST(
   // 還原庫存
   // COD: 下單即扣庫存 → 取消需還原
   // ECPay / PayPal / Stripe: 付款成功後才扣庫存 → 只有 paid 才需還原
-  const shouldRestoreStock =
-    order.payment_method === "cod" || order.payment_status === "paid";
+  // 判準與後台取消共用（src/lib/order-payment-state.ts）
+  const shouldRestoreStock = shouldRestoreStockOnCancel(order.payment_method, order.payment_status);
 
   if (shouldRestoreStock && Array.isArray(order.items)) {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any

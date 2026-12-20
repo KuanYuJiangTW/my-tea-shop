@@ -8,6 +8,7 @@
 - 2026-08-31（種子）**Sanity 內容寫入**一律先比對原文一字不差、再用 `ifRevisionID` 鎖版本後寫入；`updatedAt` 挑 04:00Z 讓 UTC 與台北落在同一天。前提：write token 直寫即上線、沒有預覽緩衝。來源：WORKLOG 2026-08-31。
 - 2026-08-31（種子）**攻略文浮動 CTA 的出現時機以「螢幕高」為單位**（`showAfterScreens = 1.5`），不用頁面捲動百分比。前提：文章長度會持續增加，百分比換算成絕對距離會漂移。來源：WORKLOG 2026-08-31。
 - 2026-08-31（種子）**兩個賞鳥地點的設施條件必須分開講**（免費停車場沒有洗手間與遮蔭座位）。前提：業主原話（JUDG-11）。這條錯過至少三次，散在 llms.txt、Sanity 摘要、三階方案引言。
+- 2026-12-19 **綠界舊繳費代碼**：取號帶 `CustomField1`＝訂單／預約 id，通知對不到編號就用它找回；重複付款警示去重借用 `rate_limits`（key `ecpay-duplicate-alert:<編號>`、一年），不加 migration。前提：(1) rate_limits 沒有清理排程（2026-12-19 查過正式 DB）；(2) 綠界通知會原值帶回 CustomField1（**未實測**，只驗過取號端）；(3) 會員中心只在 payment_status=pending 時顯示重新付款。任一前提變了就重審。來源：commit 2a3b724、`src/app/api/ecpay/return/route.ts` 的 alertDuplicatePayment。
 
 ## 反覆被證偽的假設
 

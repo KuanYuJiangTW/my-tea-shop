@@ -10,6 +10,11 @@ import { dirname, join } from "path";
 // 也就永遠讀不到那個 noindex，真正生效的只有封鎖。可靠的排除方式是
 // 「允許抓取 + noindex」。這裡把三條不變量釘住，避免有人日後又往 DISALLOW 加東西。
 
+// sitemap 開頭的 connection() 在測試裡沒有請求可依附，會丟錯；這裡只測內容
+vi.mock("next/server", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("next/server")>()),
+  connection: async () => {},
+}));
 vi.mock("@/lib/experiences", () => ({
   getExperienceTypes: async () => [
     { slug: "tea-ceremony" },

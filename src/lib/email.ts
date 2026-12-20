@@ -1219,6 +1219,302 @@ export async function sendAdminSessionCancelNotice(data: {
   });
 }
 
+// ─── 未付款線上訂單：第 1 天提醒、第 8 天自動取消（openspec: unpaid-order-expiry）──────
+
+export interface UnpaidOrderEmailData {
+  orderId:       string;
+  customerName:  string;
+  customerEmail: string;
+  paymentMethod: "online" | "paypal";
+  totalAmount:   number;
+  /** 國際訂單寄英文（網站目前只有國際單走英文介面） */
+  isEn:          boolean;
+}
+
+function siteBase(): string {
+  return process.env.NEXT_PUBLIC_BASE_URL ?? "https://taiwantea.store";
+}
+
+/** 兩封信共用的版型（與預約取消信同一套配色） */
+function unpaidOrderLayout(p: {
+  isEn: boolean; badge: string; badgeBg: string; badgeFg: string;
+  title: string; intro: string; body: string; buttonLabel: string; buttonUrl: string;
+}): string {
+  const footer = p.isEn
+    ? `<p style="margin:0 0 4px;font-size:13px;color:#7D9B84;font-weight:600;">Wu Jue Tea</p>
+          <p style="margin:0 0 4px;font-size:12px;color:#9CA89E;">No. 19-2, Lane 8, Taixing Village, Meishan Township, Chiayi County, Taiwan</p>
+          <p style="margin:0;font-size:12px;color:#9CA89E;">Tel: +886 972-619-391</p>`
+    : `<p style="margin:0 0 4px;font-size:13px;color:#7D9B84;font-weight:600;">霧抉茶</p>
+          <p style="margin:0 0 4px;font-size:12px;color:#9CA89E;">嘉義縣梅山鄉太興村8鄰溪頭19號之2</p>
+          <p style="margin:0;font-size:12px;color:#9CA89E;">電話：0972-619-391</p>`;
+  return `<!DOCTYPE html>
+<html lang="${p.isEn ? "en" : "zh-TW"}">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
+<body style="margin:0;padding:0;background:#F5F0E8;font-family:'Helvetica Neue',Arial,sans-serif;">
+  <table width="100%" cellpadding="0" cellspacing="0" style="background:#F5F0E8;padding:40px 20px;">
+    <tr><td align="center">
+      <table width="100%" cellpadding="0" cellspacing="0" style="max-width:580px;">
+        <tr><td style="background:#3D4A42;border-radius:16px 16px 0 0;padding:36px 40px;text-align:center;">
+          <div style="font-size:28px;font-weight:700;color:#C8DDD0;letter-spacing:4px;margin-bottom:4px;">霧抉茶</div>
+          <div style="font-size:11px;color:#7D9B84;letter-spacing:3px;text-transform:uppercase;">Wu Jue Tea</div>
+        </td></tr>
+        <tr><td style="background:#ffffff;padding:40px;">
+          <div style="display:inline-block;background:${p.badgeBg};color:${p.badgeFg};font-size:12px;font-weight:700;letter-spacing:2px;padding:6px 14px;border-radius:20px;margin-bottom:20px;">${p.badge}</div>
+          <h2 style="margin:0 0 8px;font-size:22px;color:#3D4A42;">${p.title}</h2>
+          <p style="margin:0 0 24px;color:#6B7B6E;font-size:14px;line-height:1.7;">${p.intro}</p>
+          ${p.body}
+          <div style="text-align:center;margin-top:28px;">
+            <a href="${p.buttonUrl}" style="display:inline-block;background:#3D4A42;color:#ffffff;text-decoration:none;font-size:14px;font-weight:600;padding:12px 28px;border-radius:999px;">${p.buttonLabel}</a>
+          </div>
+        </td></tr>
+        <tr><td style="background:#F5F0E8;border-radius:0 0 16px 16px;padding:24px 40px;text-align:center;">
+          ${footer}
+        </td></tr>
+      </table>
+    </td></tr>
+  </table>
+</body>
+</html>`;
+}
+
+const noteBox = (html: string, accent = "#7D9B84") =>
+  `<div style="background:#F0F6F1;border-radius:10px;border-left:3px solid ${accent};padding:16px 20px;margin-bottom:16px;">
+            <p style="margin:0;font-size:13px;color:#3D4A42;line-height:1.7;">${html}</p>
+          </div>`;
+
+// 下單（或最後一次取得繳費代碼）滿 24 小時還沒付款時寄一次。
+// 綠界那段的重點是「有代碼就直接繳，不要再按重新付款」：重新付款會重新取號、覆寫交易編號，
+// 拿舊代碼繳的錢目前對不到訂單（見 openspec unpaid-order-expiry「不在範圍」）。
+export async function sendOrderPaymentReminderEmail(data: UnpaidOrderEmailData) {
+  const { isEn } = data;
+  const safeName = escapeHtml(data.customerName);
+  const no       = `#${shortId(data.orderId)}`;
+  const amount   = `NT$ ${data.totalAmount.toLocaleString()}`;
+  const ordersUrl = `${siteBase()}${isEn ? "/en" : ""}/account?tab=orders`;
+
+  const howToPay = data.paymentMethod === "online"
+    ? (isEn
+      ? noteBox(`<strong>Already have a convenience-store payment code or ATM account number from ECPay?</strong> Just pay with it — no need to click "Retry Payment", which issues a new code. ECPay payment codes are valid for 7 days (convenience store) or 3 days (ATM).`, "#f59e0b")
+        + noteBox(`Don't have a code yet, or want to pay by card instead? Go to My Orders and click "Retry Payment".`)
+      : noteBox(`<strong>已經在綠界取得超商代碼或 ATM 轉帳帳號了嗎？</strong>請直接用它繳費即可，<strong>不需要再按「重新付款」</strong>——重新付款會產生一組新的代碼。綠界的繳費期限：超商代碼與超商條碼 7 天、ATM 3 天。`, "#f59e0b")
+        + noteBox(`還沒取得代碼、或想改用信用卡：請到會員中心的訂單頁按「重新付款」。`))
+    : (isEn
+      ? noteBox(`If the PayPal window was closed before you finished, go to My Orders and click "Retry Payment" to open a new one.`)
+      : noteBox(`PayPal 付款視窗如果被關掉了，請到會員中心的訂單頁按「重新付款」，會開啟新的付款視窗。`));
+
+  const expiryNote = isEn
+    ? `<p style="margin:8px 0 0;font-size:12px;color:#9CA89E;line-height:1.7;">Orders that remain unpaid 8 days after they are placed are cancelled automatically, and any points or coupons used are returned to your account. If you no longer want this order, no action is needed.</p>`
+    : `<p style="margin:8px 0 0;font-size:12px;color:#9CA89E;line-height:1.7;">訂單在下單（或最後一次取得繳費代碼）後 8 天內仍未付款，系統會自動取消，並退回您使用的點數與折價券。如果不需要這筆訂單，不必做任何事。</p>`;
+
+  const html = unpaidOrderLayout({
+    isEn,
+    badge:   isEn ? "PAYMENT PENDING" : "尚未付款",
+    badgeBg: "#FEF3C7", badgeFg: "#92400E",
+    title:   isEn ? "Your order is awaiting payment" : "您的訂單還沒有完成付款",
+    intro:   isEn
+      ? `Hi ${safeName}, we haven't received payment for your order <strong>${no}</strong> (${amount}) yet.`
+      : `親愛的 ${safeName}，您的訂單 <strong>${no}</strong>（${amount}）還沒有完成付款。`,
+    body:        howToPay + expiryNote,
+    buttonLabel: isEn ? "Go to My Orders" : "前往我的訂單",
+    buttonUrl:   ordersUrl,
+  });
+
+  await getResend().emails.send({
+    from:    FROM,
+    to:      data.customerEmail,
+    subject: isEn
+      ? `[Wu Jue Tea] Your order ${no} is awaiting payment`
+      : `【霧抉茶】您的訂單 ${no} 尚未完成付款`,
+    html,
+  });
+}
+
+// 起算點滿 8 天仍未付款、系統自動取消後寄出。
+// 客人收不到回信（寄件人是 noreply），所以「其實已經付款」導向電話與聯絡表單。
+export async function sendOrderAutoCancelledEmail(data: UnpaidOrderEmailData & { returnedPointsOrCoupon: boolean }) {
+  const { isEn } = data;
+  const safeName = escapeHtml(data.customerName);
+  const no       = `#${shortId(data.orderId)}`;
+  const amount   = `NT$ ${data.totalAmount.toLocaleString()}`;
+  const lp       = isEn ? "/en" : "";
+
+  const returned = data.returnedPointsOrCoupon
+    ? noteBox(isEn
+      ? "The points and coupons used on this order have been returned to your account for your next purchase."
+      : "這筆訂單使用的點數與折價券已經退回您的帳戶，下次購物可以再使用。")
+    : "";
+  const alreadyPaid = noteBox(isEn
+    ? `Already paid? Please <a href="${siteBase()}/en/contact" style="color:#3D4A42;">contact us</a> or call +886 972-619-391 and we'll sort it out right away.`
+    : `如果您其實已經付款了，請<a href="${siteBase()}/contact" style="color:#3D4A42;">聯絡我們</a>或來電 0972-619-391，我們會盡快為您處理。`, "#f59e0b");
+
+  const html = unpaidOrderLayout({
+    isEn,
+    badge:   isEn ? "ORDER CANCELLED" : "訂單已取消",
+    badgeBg: "#FEE2E2", badgeFg: "#991B1B",
+    title:   isEn ? "Your unpaid order has been cancelled" : "您的訂單已自動取消",
+    intro:   isEn
+      ? `Hi ${safeName}, your order <strong>${no}</strong> (${amount}) wasn't paid within 8 days, so it has been cancelled automatically. You're welcome to place a new order anytime.`
+      : `親愛的 ${safeName}，您的訂單 <strong>${no}</strong>（${amount}）超過 8 天沒有完成付款，系統已自動取消。如果還想購買，歡迎重新下單。`,
+    body:        returned + alreadyPaid,
+    buttonLabel: isEn ? "Visit the Shop" : "回到商店",
+    buttonUrl:   `${siteBase()}${lp}/products`,
+  });
+
+  await getResend().emails.send({
+    from:    FROM,
+    to:      data.customerEmail,
+    subject: isEn
+      ? `[Wu Jue Tea] Order ${no} cancelled (unpaid)`
+      : `【霧抉茶】訂單 ${no} 已自動取消（逾期未付款）`,
+    html,
+  });
+}
+
+// ─── 已取消的訂單／預約收到付款（openspec: paid-after-cancel-guard）─────────────
+
+// 客人取消後才在 PayPal 按付款、或過幾天才去超商繳費時，錢已經進了金流商，
+// 系統擋不下來。系統會如實記成「已付款」但不扣庫存、不寄確認信給客人，
+// 要靠這封信讓業主知道有一筆錢該退。
+export async function sendAdminPaidAfterCancelAlert(data: {
+  kind:          "order" | "booking";
+  id:            string;
+  provider:      "PayPal" | "綠界" | "Stripe";
+  amount:        number | null;   // NT$；不知道實收金額時為 null
+  customerName:  string;
+  customerEmail: string;
+}) {
+  const base = process.env.NEXT_PUBLIC_BASE_URL ?? "https://taiwantea.store";
+  const what = data.kind === "order" ? "訂單" : "預約";
+  const adminUrl = data.kind === "order"
+    ? `${base}/admin/orders/${data.id}`
+    : `${base}/admin/experiences/bookings`;
+  const amountLabel = data.amount === null ? "（請到金流後台確認）" : `NT$ ${data.amount.toLocaleString()}`;
+  const refundStep = data.kind === "order"
+    ? `到 ${data.provider} 後台退款。點數與折價券在取消時已經退回客人帳戶，客人若還想買，請他重新下單。（若決定不退款、照常出貨，記得手動扣庫存——系統沒有扣。）`
+    : `到 ${data.provider} 後台退款，完成後回本站後台把這筆預約標記為「已退款」（之後每天的待退款提醒也會列出這筆，直到標記為止）。`;
+
+  const html = `<!DOCTYPE html>
+<html lang="zh-TW">
+<head><meta charset="UTF-8"></head>
+<body style="margin:0;padding:0;background:#F5F0E8;font-family:'Helvetica Neue',Arial,sans-serif;">
+  <table width="100%" cellpadding="0" cellspacing="0" style="background:#F5F0E8;padding:40px 20px;">
+    <tr><td align="center">
+      <table width="100%" cellpadding="0" cellspacing="0" style="max-width:580px;">
+        <tr><td style="background:#dc2626;border-radius:16px 16px 0 0;padding:28px 40px;text-align:center;">
+          <div style="font-size:14px;font-weight:700;color:#ffffff;letter-spacing:2px;">⚠️ 已取消的${what}收到付款</div>
+          <div style="font-size:22px;font-weight:700;color:#ffffff;margin-top:4px;">霧抉茶後台</div>
+        </td></tr>
+        <tr><td style="background:#ffffff;padding:40px;">
+          <h2 style="margin:0 0 16px;font-size:18px;color:#3D4A42;">這筆${what}取消之後，才收到客人的付款</h2>
+          <table width="100%" cellpadding="0" cellspacing="0" style="background:#F5F0E8;border-radius:10px;padding:20px;">
+            <tr><td style="color:#6B7B6E;font-size:13px;padding:4px 0;">${what}編號</td><td style="color:#3D4A42;font-size:13px;font-weight:600;">${escapeHtml(data.id)}</td></tr>
+            <tr><td style="color:#6B7B6E;font-size:13px;padding:4px 0;">金流</td><td style="color:#3D4A42;font-size:13px;">${data.provider}</td></tr>
+            <tr><td style="color:#6B7B6E;font-size:13px;padding:4px 0;">收到金額</td><td style="color:#dc2626;font-size:16px;font-weight:700;">${amountLabel}</td></tr>
+            <tr><td style="color:#6B7B6E;font-size:13px;padding:4px 0;">客人</td><td style="color:#3D4A42;font-size:13px;">${escapeHtml(data.customerName)}</td></tr>
+            <tr><td style="color:#6B7B6E;font-size:13px;padding:4px 0;">Email</td><td style="color:#3D4A42;font-size:13px;">${escapeHtml(data.customerEmail)}</td></tr>
+          </table>
+          <p style="margin:20px 0 8px;font-size:13px;color:#3D4A42;line-height:1.7;">
+            常見原因：客人取消後才在 PayPal 視窗按付款，或過幾天才去超商／ATM 繳費。
+            系統已把這筆記為「已付款」，但<strong>沒有扣庫存，也沒有寄確認信給客人</strong>，
+            所以客人可能以為付款成功、卻沒有收到任何通知。
+          </p>
+          <p style="margin:12px 0 0;font-size:13px;color:#3D4A42;line-height:1.7;">
+            <strong>請處理：</strong>先聯絡客人說明，再${refundStep}
+          </p>
+          <p style="margin:20px 0 0;font-size:13px;">
+            <a href="${adminUrl}" style="color:#dc2626;">到後台看這筆${what}</a>
+          </p>
+        </td></tr>
+        <tr><td style="background:#F5F0E8;border-radius:0 0 16px 16px;padding:20px 40px;text-align:center;">
+          <p style="margin:0;font-size:12px;color:#9CA89E;">此為系統自動通知</p>
+        </td></tr>
+      </table>
+    </td></tr>
+  </table>
+</body>
+</html>`;
+
+  await getResend().emails.send({
+    from:    FROM,
+    to:      ADMIN,
+    subject: `【後台】⚠️ 已取消的${what}收到付款 ${amountLabel}——需要退款`,
+    html,
+  });
+}
+
+// ─── 同一筆訂單／預約收到第二筆綠界付款（openspec: ecpay-retry-old-code）──────────
+
+// 客人先取了超商代碼／ATM 帳號，之後又按「重新付款」取得第二組，結果兩組都繳了。
+// 訂單／預約本身已經用其中一筆入帳、照常處理；多收的這筆要靠業主到綠界後台退。
+export async function sendAdminDuplicatePaymentAlert(data: {
+  kind:          "order" | "booking";
+  id:            string;
+  tradeNo:       string;          // 多收的這筆的綠界特店交易編號（退款時用它找）
+  paidTradeNo:   string | null;   // 已經入帳的那筆
+  amount:        number | null;   // 多收的這筆的實收金額；不知道時為 null
+  customerName:  string;
+  customerEmail: string;
+}) {
+  const base = process.env.NEXT_PUBLIC_BASE_URL ?? "https://taiwantea.store";
+  const what = data.kind === "order" ? "訂單" : "預約";
+  const adminUrl = data.kind === "order"
+    ? `${base}/admin/orders/${data.id}`
+    : `${base}/admin/experiences/bookings`;
+  const amountLabel = data.amount === null ? "（請到綠界後台確認）" : `NT$ ${data.amount.toLocaleString()}`;
+
+  const html = `<!DOCTYPE html>
+<html lang="zh-TW">
+<head><meta charset="UTF-8"></head>
+<body style="margin:0;padding:0;background:#F5F0E8;font-family:'Helvetica Neue',Arial,sans-serif;">
+  <table width="100%" cellpadding="0" cellspacing="0" style="background:#F5F0E8;padding:40px 20px;">
+    <tr><td align="center">
+      <table width="100%" cellpadding="0" cellspacing="0" style="max-width:580px;">
+        <tr><td style="background:#dc2626;border-radius:16px 16px 0 0;padding:28px 40px;text-align:center;">
+          <div style="font-size:14px;font-weight:700;color:#ffffff;letter-spacing:2px;">⚠️ 同一筆${what}收到兩筆付款</div>
+          <div style="font-size:22px;font-weight:700;color:#ffffff;margin-top:4px;">霧抉茶後台</div>
+        </td></tr>
+        <tr><td style="background:#ffffff;padding:40px;">
+          <h2 style="margin:0 0 16px;font-size:18px;color:#3D4A42;">這筆${what}已經付過款，又收到一筆綠界付款</h2>
+          <table width="100%" cellpadding="0" cellspacing="0" style="background:#F5F0E8;border-radius:10px;padding:20px;">
+            <tr><td style="color:#6B7B6E;font-size:13px;padding:4px 0;">${what}編號</td><td style="color:#3D4A42;font-size:13px;font-weight:600;">${escapeHtml(data.id)}</td></tr>
+            <tr><td style="color:#6B7B6E;font-size:13px;padding:4px 0;">多收的交易編號</td><td style="color:#dc2626;font-size:13px;font-weight:700;">${escapeHtml(data.tradeNo)}</td></tr>
+            <tr><td style="color:#6B7B6E;font-size:13px;padding:4px 0;">多收金額</td><td style="color:#dc2626;font-size:16px;font-weight:700;">${amountLabel}</td></tr>
+            <tr><td style="color:#6B7B6E;font-size:13px;padding:4px 0;">已入帳的交易編號</td><td style="color:#3D4A42;font-size:13px;">${escapeHtml(data.paidTradeNo ?? "（未知）")}</td></tr>
+            <tr><td style="color:#6B7B6E;font-size:13px;padding:4px 0;">客人</td><td style="color:#3D4A42;font-size:13px;">${escapeHtml(data.customerName)}</td></tr>
+            <tr><td style="color:#6B7B6E;font-size:13px;padding:4px 0;">Email</td><td style="color:#3D4A42;font-size:13px;">${escapeHtml(data.customerEmail)}</td></tr>
+          </table>
+          <p style="margin:20px 0 8px;font-size:13px;color:#3D4A42;line-height:1.7;">
+            常見原因：客人先取得超商代碼或 ATM 帳號，之後又在會員中心按「重新付款」取得第二組，結果兩組都繳了。
+            這筆${what}先前已經用「已入帳的交易編號」那筆付款入帳；系統沒有因為這筆再扣庫存或寄信給客人。
+            若這筆${what}已經取消，先前那筆另有一封「已取消的${what}收到付款」通知，兩筆都要退。
+          </p>
+          <p style="margin:12px 0 0;font-size:13px;color:#3D4A42;line-height:1.7;">
+            <strong>請處理：</strong>到綠界後台用「多收的交易編號」找到這筆、辦理退款，再聯絡客人說明。
+          </p>
+          <p style="margin:20px 0 0;font-size:13px;">
+            <a href="${adminUrl}" style="color:#dc2626;">到後台看這筆${what}</a>
+          </p>
+        </td></tr>
+        <tr><td style="background:#F5F0E8;border-radius:0 0 16px 16px;padding:20px 40px;text-align:center;">
+          <p style="margin:0;font-size:12px;color:#9CA89E;">此為系統自動通知</p>
+        </td></tr>
+      </table>
+    </td></tr>
+  </table>
+</body>
+</html>`;
+
+  const { error } = await getResend().emails.send({
+    from:    FROM,
+    to:      ADMIN,
+    subject: `【後台】⚠️ ${what}重複付款 ${amountLabel}——需要退款`,
+    html,
+  });
+  // Resend 的 API 錯誤是「回傳」而不是丟出。這封寄失敗必須讓呼叫端知道：
+  // 這筆多收的錢沒有任何欄位記錄，呼叫端會退回去重名額、回非 1|OK 讓綠界稍後重送
+  if (error) throw new Error(`重複付款警示寄送失敗：${error.message}`);
+}
+
 // ─── 管理者待退款對帳提醒 ──────────────────────────────────────────────────────
 
 // 現金退款目前是純人工（要去綠界後台操作，再回本站後台標記 processed）。

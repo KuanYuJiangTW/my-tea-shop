@@ -7,6 +7,7 @@ import { getProductBySlug, getProducts } from "@/lib/products";
 import { getProductReviews } from "@/lib/product-reviews";
 import { buildVariants } from "@/lib/product-variants";
 import { sourcingForProduct } from "@/lib/product-sourcing";
+import { brewingGuideHref } from "@/lib/brewing-guide-links";
 import { aggregateRatingFor, buildProductJsonLd, productPageUrl } from "@/lib/product-jsonld";
 import { langAlternates, openGraphFor, jsonLdString } from "@/lib/seo";
 import ProductPurchasePanel from "@/components/ProductPurchasePanel";
@@ -86,6 +87,7 @@ export default async function ProductDetailPage({ params }: Props) {
   const { name, altName, origin, description } = localized(product, isEn);
   const category = product.category === "烏龍茶" ? tp("categoryOolong") : tp("categoryBlack");
   const sourcing = sourcingForProduct(product.id);
+  const brewHref = brewingGuideHref(slug, isEn);
   const others   = allProducts.filter(p => p.id !== product.id && p.slug);
 
   const variants = buildVariants(product, {
@@ -218,12 +220,24 @@ export default async function ProductDetailPage({ params }: Props) {
               <ProductPurchasePanel product={product} />
             </div>
 
-            <Link
-              href={`${prefix}/process`}
-              className="inline-block mt-6 py-1 text-label text-tea-green-ink underline underline-offset-4 hover:text-tea-green-dark transition-colors duration-base ease-standard"
-            >
-              {t("processLink")} →
-            </Link>
+            {/* 購買區下方的延伸閱讀。直排、各自 py-2：手機上兩條連結上下相鄰，
+                點擊區約 38px 才不容易點錯（客群不少是中老年） */}
+            <div className="mt-6 flex flex-col items-start gap-1">
+              {brewHref && (
+                <Link
+                  href={brewHref}
+                  className="py-2 text-label text-tea-green-ink underline underline-offset-4 hover:text-tea-green-dark transition-colors duration-base ease-standard"
+                >
+                  {t("brewLink")} →
+                </Link>
+              )}
+              <Link
+                href={`${prefix}/process`}
+                className="py-2 text-label text-tea-green-ink underline underline-offset-4 hover:text-tea-green-dark transition-colors duration-base ease-standard"
+              >
+                {t("processLink")} →
+              </Link>
+            </div>
           </div>
         </div>
 

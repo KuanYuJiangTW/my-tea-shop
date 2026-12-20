@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createSupabaseServerClient } from "@/lib/supabase-server";
 import { supabase } from "@/lib/supabase";
 import { processPayPalCapture } from "@/lib/paypal";
+import { OrderCancelledError, PAID_AFTER_CANCEL_CODE, isDeadOrderStatus } from "@/lib/order-payment-state";
 import { getClientIp, rateLimit } from "@/lib/rate-limit";
 
 const RL_KEY = (ip: string) => `paypal-capture:${ip}`;
@@ -26,7 +27,7 @@ export async function POST(req: NextRequest) {
   // Find order by paypal_order_id and verify ownership
   const { data: order, error } = await supabase
     .from("orders")
-    .select("id, user_id, payment_status, paypal_order_id")
+    .select("id, user_id, payment_status, order_status, paypal_order_id")
     .eq("paypal_order_id", paypalOrderId)
     .single();
 
@@ -40,13 +41,35 @@ export async function POST(req: NextRequest) {
 
   // Already paid — idempotent
   if (order.payment_status === "paid") {
+    // 已付款但訂單已取消＝先前已經走過 paid-after-cancel（業主已收到警示信）。
+    // 客人重新整理結果頁時會再打一次這支，不能讓他看到「付款成功」
+    if (isDeadOrderStatus(order.order_status)) {
+      return NextResponse.json(
+        { error: "Payment received for a cancelled order", code: PAID_AFTER_CANCEL_CODE },
+        { status: 409 },
+      );
+    }
     return NextResponse.json({ success: true, dbOrderId: order.id });
   }
 
   try {
     const result = await processPayPalCapture(order.id, paypalOrderId);
+    if (result.paidAfterCancel) {
+      // 錢已收到但訂單已取消（業主已收到警示信）。結果頁依 code 顯示「我們會聯絡您退款」
+      return NextResponse.json(
+        { error: "Payment received for a cancelled order", code: PAID_AFTER_CANCEL_CODE },
+        { status: 409 },
+      );
+    }
     return NextResponse.json({ success: true, dbOrderId: order.id, alreadyProcessed: result.alreadyProcessed });
   } catch (err) {
+    if (err instanceof OrderCancelledError) {
+      // 沒有請款，客人沒被扣錢。結果頁依 code 顯示「訂單已取消，PayPal 沒有扣款」
+      return NextResponse.json(
+        { error: "This order has been cancelled. PayPal was not charged.", code: err.code },
+        { status: 409 },
+      );
+    }
     console.error("PayPal capture failed:", err);
     const message = err instanceof Error ? err.message : String(err);
     return NextResponse.json({ error: message }, { status: 400 });

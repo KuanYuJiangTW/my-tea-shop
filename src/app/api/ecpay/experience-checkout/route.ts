@@ -83,21 +83,7 @@ export async function POST(req: NextRequest) {
   }
 
   const actualAmount = Math.max(booking.total_price - pointsDiscount, 0);
-
-  // 更新 booking 的點數記錄
-  if (!alreadyDeducted && pointsUsed > 0) {
-    await supabase
-      .from("experience_bookings")
-      .update({ points_used: pointsUsed, points_discount: pointsDiscount })
-      .eq("id", bookingId);
-
-    await deductPoints({
-      userId: user.id,
-      points: pointsUsed,
-      bookingId,
-      description: `體驗預約折抵 NT$${pointsDiscount}`,
-    });
-  }
+  const deductNow = !alreadyDeducted && pointsUsed > 0;
 
   const base = ecpayCallbackBase(req);
 
@@ -111,14 +97,41 @@ export async function POST(req: NextRequest) {
   const expName  = booking.session?.experience_types?.name ?? "茶藝體驗";
   const itemName = `${expName} x${booking.participant_count}人`.slice(0, 200);
 
-  // 儲存 tradeNo 到 booking
-  await supabase
+  // 儲存 tradeNo 到 booking（每次結帳都覆寫——前一次取的代碼仍可能被繳，
+  // 所以參數帶 CustomField1＝預約 id，付款通知對不到編號時用它找回；openspec: ecpay-retry-old-code）。
+  // 條件式覆寫：上面讀到「待付款」之後，前一組代碼的付款通知可能剛好先到、把預約確認並記下那組編號；
+  // 這時再蓋成新編號，之後的重送會被誤判成重複付款，客人還會拿到一組不該繳的新代碼。
+  // 本次的點數折抵欄位一起寫，點數等這次寫入成功才扣：以前先扣點才鎖編號，
+  // 鎖定落空回 404 時點數已經扣掉了（openspec: ecpay-small-gaps）
+  const { data: claimed, error: claimError } = await supabase
     .from("experience_bookings")
-    .update({ ecpay_trade_no: tradeNo })
-    .eq("id", bookingId);
+    .update({
+      ecpay_trade_no: tradeNo,
+      ...(deductNow ? { points_used: pointsUsed, points_discount: pointsDiscount } : {}),
+    })
+    .eq("id", bookingId)
+    .eq("status", "pending_payment")
+    .select("id")
+    .maybeSingle();
+  if (claimError) {
+    return NextResponse.json({ error: "結帳失敗，請稍後再試" }, { status: 500 });
+  }
+  if (!claimed) {
+    return NextResponse.json({ error: "找不到此預約或狀態不符" }, { status: 404 });
+  }
+
+  if (deductNow) {
+    await deductPoints({
+      userId: user.id,
+      points: pointsUsed,
+      bookingId,
+      description: `體驗預約折抵 NT$${pointsDiscount}`,
+    });
+  }
 
   const params: Record<string, string> = {
     ChoosePayment:     "ALL",
+    CustomField1:      booking.id,
     EncryptType:       "1",
     ItemName:          itemName,
     MerchantID:        MERCHANT,

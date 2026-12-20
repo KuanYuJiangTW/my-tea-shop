@@ -1,5 +1,5 @@
-/* 字體不在此定義：三支字型全部由 next/font 在 src/app/layout.tsx 載入並注入
-   --font-latin / --font-sans / --font-serif。這裡若再宣告一次會形成雙重來源。 */
+/* 字體不在此定義：三支字型全部由 src/app/fonts.css（scripts/sync-google-fonts.mjs 產生的自架字型）
+   定義 --font-latin / --font-sans / --font-serif。這裡若再宣告一次會形成雙重來源。 */
 @import "../../node_modules/tw-animate-css/dist/tw-animate.css";
 @tailwind base;
 @tailwind components;

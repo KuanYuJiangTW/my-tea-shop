@@ -1,4 +1,5 @@
 import type { MetadataRoute } from "next";
+import { connection } from "next/server";
 import { articleCategory, articlePath } from "@/lib/article-paths";
 import { getArticles } from "@/lib/articles";
 import { getExperienceTypes } from "@/lib/experiences";
@@ -6,10 +7,15 @@ import { getProducts } from "@/lib/products";
 
 const baseUrl = process.env.NEXT_PUBLIC_BASE_URL ?? "https://taiwantea.store";
 
-// 沒有這行時 sitemap 是建置時產生的靜態檔，直到下次部署才會更新：
-// 後台下架的體驗、Sanity 新增的文章都會一直停在舊版本。
-// 後台上下架會另外主動清（api/admin/experience-types/[id]），這裡是保底
-export const revalidate = 3600;
+// sitemap 刻意每次請求即時產生（見 sitemap() 開頭的 connection()），不做靜態也不做 ISR：
+// - 靜態（什麼都不設）：停在部署當下，後台下架的體驗、新文章要等下次部署（2026-11-07）
+// - ISR（revalidate = 3600）：2026-12-19 正式站實測，Sanity webhook 回 200、
+//   revalidateTag("sanity") 與 revalidatePath("/sitemap.xml") 都呼叫了，
+//   這筆 ISR 快取也確實掛著這兩個標籤，Vercel 卻仍回 x-vercel-cache: HIT、Age 持續增加，
+//   新文章要等滿一小時才進 sitemap。同一則通知清文章頁就有效——文章頁是動態渲染，
+//   吃的是 fetch data cache。所以讓 sitemap 也走同一條：即時產生、資料走 data cache
+// Sanity 查詢仍有 SANITY_CACHE_TAG 快取（webhook 清得到），每次請求只多兩次 Supabase 查詢。
+// webhook 與後台上下架裡的 revalidatePath("/sitemap.xml") 現在是無作用的保險，留著無害
 
 type ChangeFrequency = NonNullable<MetadataRoute.Sitemap[number]["changeFrequency"]>;
 
@@ -52,6 +58,8 @@ function localizedEntries(
 }
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  // 讓這個路由變成動態渲染，原因見檔頭。拿掉它 sitemap 會變回建置時的靜態檔
+  await connection();
   const now = new Date();
 
   const [experiences, articles, products] = await Promise.all([

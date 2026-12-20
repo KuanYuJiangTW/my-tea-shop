@@ -24,6 +24,7 @@
       "products": "產品",
       "process": "製茶過程",
       "experiences": "茶山體驗",
+      "teaGuide": "茶知識",
       "about": "關於我們",
       "contact": "聯絡我們",
       "chatAssistant": "AI 茶葉顧問"
@@ -46,6 +47,7 @@
         "products": "茶葉產品",
         "alishan": "阿里山高山茶指南",
         "process": "製茶過程",
+        "teaGuide": "茶知識",
         "about": "關於我們",
         "cart": "購物車"
       },
@@ -121,6 +123,10 @@
       "title": "茶山體驗",
       "tagline": "走入阿里山梅山茶園，用雙手感受一片葉子的故事",
       "viewAllCount": "查看全部 {count} 個體驗"
+    },
+    "teaGuide": {
+      "sectionLabel": "Tea Guide",
+      "title": "茶知識"
     },
     "seasonal": {
       "label": "季節限定・現正登場",
@@ -252,6 +258,7 @@
     "altitude": "海拔",
     "type": "茶種",
     "moreTeas": "其他茶款",
+    "brewLink": "這款怎麼泡",
     "processLink": "看製茶過程與茶葉來源"
   },
   "experiences": {
@@ -1467,6 +1474,10 @@
     "paypalCaptureFailed": "付款處理失敗",
     "paypalCaptureFailedDesc": "付款處理失敗，您可以重新嘗試或取消訂單退還點數。",
     "paypalContactSupport": "聯繫客服",
+    "paypalOrderCancelledTitle": "這筆訂單已經取消",
+    "paypalOrderCancelledDesc": "PayPal 沒有向您扣款。如需購買，請重新下單。",
+    "paypalPaidAfterCancelTitle": "已收到付款，但訂單先前已取消",
+    "paypalPaidAfterCancelDesc": "這筆訂單在您完成付款前已經取消。我們會盡快與您聯繫處理退款。",
     "intlNoticeTitle": "國際訂單注意事項",
     "intlNoticeDays": "預計 7-21 個工作天送達，實際配送時間視各國海關而定。",
     "intlNoticeDuty": "商品可能需繳納當地進口關稅，由收件人負擔。",

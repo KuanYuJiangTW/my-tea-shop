@@ -240,6 +240,18 @@
 - 規則：狀態機的每個「付款完成」入口都要問三件事——還沒請款能不能不請（PayPal 可以）、已經收到擋不下時要記在哪、誰會被通知。修一條收款路徑時用 `payment_status: "paid"` 與 `status: "confirmed"` grep 出所有並行入口逐一確認（JUDG-10），不要假設它們共用 helper。測試要用會真的套用 `.eq()` 條件的假資料庫，「重送不重複通知」才驗得出來；mock 鏈只能驗「有沒有呼叫」。
 - 去處：已修，同上 50ea9f6；未付款訂單的自動回收（缺口 ④）業主決定 8 天，f4aa6dc／ab8c887。兩者 12-19 隨 PR #51 上線。
 
+## 2026-12-19 桌面 App 開的 worktree 沒有 node_modules 也沒有 .env.local——tsc 照樣 exit 0 無輸出，build 卡在收集頁面資料
+- 情境：在 `.claude/worktrees/<名稱>` 裡跑 /verify。第一次 `npx tsc --noEmit` 沒有任何輸出、exit 0，但 worktree 根本沒有 `node_modules`（跑的不是專案裝的 TypeScript）；補上之後 `npm run build` 編譯與型別都過，卻在 Collecting page data 報 `supabaseUrl is required`（`.env.local` 不進 git）
+- 代價：差點把「沒輸出」當成型別檢查通過；build 白跑兩次（各約 3 分鐘），其中一次還混了 Google Fonts 單檔下載失敗的偶發錯誤，看起來像程式壞了
+- 規則：在 worktree 跑 /verify 前先 `ls node_modules/.bin/tsc .env.local`。缺 `node_modules` 且與主 checkout 的 `package-lock.json` 相同時，用 `cmd //c "mklink /J node_modules C:\Users\Koung\my-tea-shop\node_modules"` 借用（C 槽空間有限，不要 `npm ci`）；缺 `.env.local` 就從主 checkout 複製，先 `git check-ignore -v .env.local` 確認會被忽略。tsc 通過要附 `npx tsc --version` 與 `--listFilesOnly | grep -c <改過的路徑>` 才算有鑑別力。收尾時 `cmd //c rmdir node_modules`（只刪連結，不會動到主 checkout）並刪掉 `.env.local`
+- 去處：暫存於此（JUDG-8「exit 0 不是證據」的又一例；環境事實下次精簡時併入 diagnosis.md 事實表）
+
+## 2026-12-20 自架 Google 字型：UA 不同，Google 回的 woff2 就不同；public/ 底下的新副檔名會被 proxy 攔
+- 情境：把 next/font/google 改成自架（build 不連網）。第一次用 Windows 版 Chrome UA 下載，221 檔總大小和正式站幾乎一樣，但 sha1 全部不同（表格數不同，Google 依 UA 給不同建置）。Turbopack 實際用的 UA 要從 `node_modules/@next/swc-*/*.node` 用 `grep -a "Mozilla/5.0"` 撈（Mac Chrome 104），換成它之後 221 檔逐位元相同。另外 `src/proxy.ts` 的 matcher 只排除圖片副檔名，`/fonts/*.woff2` 每一檔都會跑 `supabase.auth.getUser()`
+- 代價：差點交出「看起來一樣、其實字型檔不同」的版本，比對才發現；proxy 那條若沒看到，每頁 ~50 個字型請求都要多打一次 Supabase
+- 規則：重現框架下載的外部資源時，先找出框架實際送的請求參數（UA、查詢字串），用 sha1 對照舊 build 的 `.next/static/media` 證明逐位元相同；在 `public/` 新增一種副檔名的靜態檔時，同時把副檔名加進 `src/proxy.ts` matcher 的排除清單，並 `curl -D -` 確認回應沒有 CSP 標頭（有＝proxy 有跑）
+- 去處：暫存於此
+
 ## 已歸檔（2026-08-06 精簡 18 條；08-15 再 2 條；08-25 再 17 條；08-27 再 15 條；09-04 再 14 條）
 
 > 過時、已升格為正式規則、或屬於一次性環境事實的條目壓成一行。原文見 git 歷史。

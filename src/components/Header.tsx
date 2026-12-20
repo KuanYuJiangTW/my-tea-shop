@@ -2,32 +2,54 @@
 
 import Link from "next/link";
 import { useState, useRef, useEffect } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useCart } from "@/context/CartContext";
 import { useAuth } from "@/context/AuthContext";
 import { getSupabaseBrowserClient } from "@/lib/supabase-client";
+import { NAV_ITEMS, isNavActive } from "@/lib/site-nav";
 import LanguageSwitcher, { QuickLocaleSwitcher } from "@/components/LanguageSwitcher";
+import MobileMenuDrawer, { MOBILE_MENU_ID } from "@/components/MobileMenuDrawer";
 import { useTranslations, useLocale } from "next-intl";
+
+/**
+ * 手機選單每一項共用的尺寸（2026-12-19 業主決定：客群有不少中老年人）：
+ * - 字級比一般內文大一階：text-body（16px）→ text-body-lg（18px）
+ * - 點擊區至少 48px 高（Material 建議 48dp），用 min-h 加 padding 撐，
+ *   不靠行高（docs/design-system.md 2.1.4）
+ * 選單裡的每一項都要套這組，包括導覽連結、AI 茶葉顧問、會員、登入、登出，
+ * 不然同一份清單會一項大一項小。
+ */
+export const MOBILE_MENU_ITEM =
+  "flex items-center min-h-12 py-2 px-2 text-body-lg rounded-inline transition-colors duration-base ease-standard";
 
 export default function Header() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
   const userMenuRef = useRef<HTMLDivElement>(null);
   const { totalItems } = useCart();
   const { user, loading } = useAuth();
   const router = useRouter();
+  const pathname = usePathname();
+  // 換頁就關選單：點選單裡的連結會自己關，但按手機返回鍵離開這頁時沒有人關它。
+  // 用「算繪時比對上一次的路徑」而不是 effect——effect 裡同步 setState 會被 lint 擋，
+  // 也會先閃一下開著的選單才關（React 文件「依 props 變化調整 state」的寫法）
+  const [menuPath, setMenuPath] = useState(pathname);
+  if (menuPath !== pathname) {
+    setMenuPath(pathname);
+    setIsMenuOpen(false);
+  }
+  const closeMenu = () => setIsMenuOpen(false);
   const t = useTranslations("common");
   const locale = useLocale();
   const lp = (path: string) => locale === "en" ? `/en${path}` : path;
 
-  const navLinks = [
-    { href: lp("/"), label: t("nav.home") },
-    { href: lp("/products"), label: t("nav.products") },
-    { href: lp("/process"), label: t("nav.process") },
-    { href: lp("/experiences"), label: t("nav.experiences") },
-    { href: lp("/about"), label: t("nav.about") },
-    { href: lp("/contact"), label: t("nav.contact") },
-  ];
+  // 項目、順序與「目前所在頁」的規則都在 site-nav.ts（業主拍板的事都寫在那裡）
+  const navLinks = NAV_ITEMS.map((item) => ({
+    href: lp(item.path),
+    label: t(`nav.${item.key}`),
+    active: isNavActive(pathname, item.path),
+  }));
 
   // 點選外部關閉 user dropdown
   useEffect(() => {
@@ -86,13 +108,23 @@ export default function Header() {
           {/* 斷點是 lg 不是 md：768px（md 起點）放不下六項導覽。實測 EN 標籤單行合計
               約 386px，加 logo 104 與右側控制 160 就是 650，容器只剩 705，五道間距
               每道剩 11px——不是調 gap 能解的。舊版停在 md 的代價是橫向捲軸 34px、
-              logo 被壓到 65px、三個 EN 連結折成兩行。加導覽項目前先在 1024px 量一次 */}
-          <nav className="hidden lg:flex items-center gap-8">
+              logo 被壓到 65px、三個 EN 連結折成兩行。加導覽項目前先在 1024px 量一次。
+              2026-12-19 加「茶知識」成 7 項：1024px 英文未登入時整列超出 35px（橫向捲軸 3px），
+              gap 在 lg 收到 6（省 48px）、xl 以上維持 8。不縮字級——客群不少是中老年 */}
+          <nav className="hidden lg:flex items-center lg:gap-6 xl:gap-8">
             {navLinks.map((link) => (
               <Link
                 key={link.label}
                 href={link.href}
-                className="whitespace-nowrap text-tea-text-muted hover:text-tea-green-ink transition-colors duration-base ease-standard text-label font-medium tracking-wide"
+                aria-current={link.active ? "page" : undefined}
+                className={`whitespace-nowrap transition-colors duration-base ease-standard text-label font-medium tracking-wide ${
+                  // 目前頁：互動綠＋底線。不改字重——粗體會讓字變寬、整排導覽跟著位移。
+                  // 底線是必要的：green-ink 與 text-muted 明度幾乎相同（淺底上都是 4.5 左右），
+                  // 只靠顏色分不出來，對色覺不同的客人更是如此（WCAG 1.4.1）
+                  link.active
+                    ? "text-tea-green-ink underline decoration-2 underline-offset-8"
+                    : "text-tea-text-muted hover:text-tea-green-ink"
+                }`}
               >
                 {link.label}
               </Link>
@@ -101,9 +133,12 @@ export default function Header() {
 
           {/* Right: Language + User + Cart + Mobile toggle */}
           <div className="flex items-center gap-2">
-            {/* 完整的「中文 / EN」切換器 74px，與導覽列同進退（lg 以上才出現）；
-                lg 以下改用 36px 的 QuickLocaleSwitcher，功能不減只是變窄 */}
-            <div className="hidden lg:flex items-center mr-1">
+            {/* 完整的「中文 / EN」切換器 74px，xl（1280px）以上才出現；
+                xl 以下改用 36px 的 QuickLocaleSwitcher，功能不減只是變窄。
+                原本是 lg 起就用完整版，2026-12-19 導覽列加到 7 項後，1024px 英文版
+                gap 收到 6 仍只剩 0px（登入且名字長時超出 59px）。改成 xl 才用完整版，
+                省下的 42px 讓 1024px 回到加項目前的餘裕（未登入 +40，main 是 +37） */}
+            <div className="hidden xl:flex items-center mr-1">
               <LanguageSwitcher />
             </div>
 
@@ -176,8 +211,8 @@ export default function Header() {
               </div>
             )}
 
-            {/* Quick Locale Switch：手機到平板（< lg）都用這顆窄的 */}
-            <div className="lg:hidden">
+            {/* Quick Locale Switch：手機到 1279px（< xl）都用這顆窄的 */}
+            <div className="xl:hidden">
               <QuickLocaleSwitcher />
             </div>
 
@@ -199,85 +234,102 @@ export default function Header() {
               )}
             </Link>
 
-            {/* Mobile hamburger */}
+            {/* Mobile menu button */}
+            {/* 「☰ 選單」：圖示旁寫字、加外框（2026-12-19 業主看過示範後決定）。
+                只有三條線，不常用手機的人不一定認得出那是選單；寫出來就不用猜。
+                高 44px（Apple 建議 44pt），375px 寬時約 76px，頁首放得下。
+                打開後抽屜會蓋住這裡，抽屜頂端同一個位置就是「關閉」按鈕，所以這顆不必切成 ✕。
+                不另設 aria-label：看得到的字就是它的名字（WCAG 2.5.3） */}
             <button
-              onClick={() => setIsMenuOpen(!isMenuOpen)}
-              className="lg:hidden p-2 text-tea-text"
-              aria-label={t("menu")}
+              ref={menuButtonRef}
+              type="button"
+              onClick={() => setIsMenuOpen(true)}
+              className="lg:hidden inline-flex items-center gap-1.5 h-11 pl-2.5 pr-3 rounded-control border border-tea-green text-tea-text text-label font-medium hover:bg-tea-green-mist transition-colors duration-base ease-standard"
+              aria-expanded={isMenuOpen}
+              aria-controls={MOBILE_MENU_ID}
+              aria-haspopup="dialog"
             >
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
-                {isMenuOpen ? (
-                  <path d="M6 18L18 6M6 6l12 12" />
-                ) : (
-                  <>
-                    <line x1="3" y1="6" x2="21" y2="6" />
-                    <line x1="3" y1="12" x2="21" y2="12" />
-                    <line x1="3" y1="18" x2="21" y2="18" />
-                  </>
-                )}
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                <line x1="3" y1="6" x2="21" y2="6" />
+                <line x1="3" y1="12" x2="21" y2="12" />
+                <line x1="3" y1="18" x2="21" y2="18" />
               </svg>
+              {t("menu")}
             </button>
           </div>
         </div>
 
         {/* Mobile Nav */}
-        {isMenuOpen && (
-          <div className="lg:hidden py-4 border-t border-tea-green-pale space-y-1">
-            {navLinks.map((link) => (
-              <Link
-                key={link.label}
-                href={link.href}
-                className="block py-2.5 px-2 text-tea-text-muted hover:text-tea-green-ink hover:bg-tea-green-mist rounded-inline transition-colors duration-base ease-standard"
-                onClick={() => setIsMenuOpen(false)}
-              >
-                {link.label}
-              </Link>
-            ))}
-            {/* AI 茶葉顧問 */}
-            <button
-              className="flex items-center gap-2 w-full py-2.5 px-2 text-tea-text-muted hover:text-tea-green-ink hover:bg-tea-green-mist rounded-inline transition-colors duration-base ease-standard"
-              onClick={() => {
-                setIsMenuOpen(false);
-                window.dispatchEvent(new Event("open-chat-widget"));
-              }}
+        {/* 右側抽屜（2026-12-19 業主選的方案）：原本塞在 header 裡往下展開，sticky 的 header
+            撐到幾乎滿屏，又只能按同一顆 ✕ 關。抽屜的開關、暗背景、鎖捲動都在 MobileMenuDrawer */}
+        <MobileMenuDrawer
+          open={isMenuOpen}
+          onClose={closeMenu}
+          title={t("menu")}
+          closeLabel={t("buttons.close")}
+          returnFocusRef={menuButtonRef}
+        >
+          {navLinks.map((link) => (
+            <Link
+              key={link.label}
+              href={link.href}
+              aria-current={link.active ? "page" : undefined}
+              className={`${MOBILE_MENU_ITEM} ${
+                // 目前頁：與桌機同樣是互動綠＋底線，另加 hover 用的淡綠底讓整行看得出來。
+                // green-ink 壓在 green-mist 上 4.56，過 AA
+                link.active
+                  ? "bg-tea-green-mist text-tea-green-ink underline decoration-2 underline-offset-4"
+                  : "text-tea-text-muted hover:text-tea-green-ink hover:bg-tea-green-mist"
+              }`}
+              onClick={closeMenu}
             >
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="flex-shrink-0">
-                <path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z" />
-              </svg>
-              {t("nav.chatAssistant")}
-            </button>
-            <div className="border-t border-tea-green-pale pt-2 mt-2">
-              {user ? (
-                <>
-                  <Link
-                    href={lp("/account")}
-                    className="block py-2.5 px-2 text-tea-text-muted hover:text-tea-green-ink hover:bg-tea-green-mist rounded-inline transition-colors duration-base ease-standard"
-                    onClick={() => setIsMenuOpen(false)}
-                  >
-                    {t("user.memberCenter", { name: displayName })}
-                  </Link>
-                  <button
-                    onClick={() => { handleLogout(); setIsMenuOpen(false); }}
-                    className="block w-full text-left py-2.5 px-2 text-rose-400 hover:bg-rose-50 rounded-inline transition-colors duration-base ease-standard text-label"
-                  >
-                    {t("user.logout")}
-                  </button>
-                </>
-              ) : (
+              {link.label}
+            </Link>
+          ))}
+          {/* AI 茶葉顧問 */}
+          <button
+            className={`${MOBILE_MENU_ITEM} gap-2 w-full text-tea-text-muted hover:text-tea-green-ink hover:bg-tea-green-mist`}
+            onClick={() => {
+              closeMenu();
+              window.dispatchEvent(new Event("open-chat-widget"));
+            }}
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="flex-shrink-0">
+              <path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z" />
+            </svg>
+            {t("nav.chatAssistant")}
+          </button>
+          <div className="border-t border-tea-green-pale pt-2 mt-2">
+            {user ? (
+              <>
                 <Link
-                  href={lp("/auth/login")}
-                  className="block py-2.5 px-2 text-tea-text-muted hover:text-tea-green-ink hover:bg-tea-green-mist rounded-inline transition-colors duration-base ease-standard"
-                  onClick={() => setIsMenuOpen(false)}
+                  href={lp("/account")}
+                  className={`${MOBILE_MENU_ITEM} text-tea-text-muted hover:text-tea-green-ink hover:bg-tea-green-mist`}
+                  onClick={closeMenu}
                 >
-                  {t("user.loginRegister")}
+                  {t("user.memberCenter", { name: displayName })}
                 </Link>
-              )}
-              <div className="py-2 px-2">
-                <LanguageSwitcher size="large" />
-              </div>
+                <button
+                  onClick={() => { handleLogout(); closeMenu(); }}
+                  className={`${MOBILE_MENU_ITEM} w-full text-left text-rose-400 hover:bg-rose-50`}
+                >
+                  {t("user.logout")}
+                </button>
+              </>
+            ) : (
+              <Link
+                href={lp("/auth/login")}
+                className={`${MOBILE_MENU_ITEM} text-tea-text-muted hover:text-tea-green-ink hover:bg-tea-green-mist`}
+                onClick={closeMenu}
+              >
+                {t("user.loginRegister")}
+              </Link>
+            )}
+            <div className="py-2 px-2">
+              <LanguageSwitcher size="large" />
             </div>
           </div>
-        )}
+        </MobileMenuDrawer>
       </div>
     </header>
   );

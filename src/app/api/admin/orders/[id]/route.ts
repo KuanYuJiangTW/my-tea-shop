@@ -4,6 +4,7 @@ import { sendShippingEmail } from "@/lib/email";
 import { issuePoints, refundOrderPoints } from "@/lib/points";
 import { withAdminAuth } from "@/lib/admin-auth-guard";
 import { isBundleOrderItem, restoreBundleStock } from "@/lib/order-bundles";
+import { shouldRestoreStockOnCancel } from "@/lib/order-payment-state";
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -153,28 +154,36 @@ export const PATCH = withAdminAuth(async (req: NextRequest, ctx?: unknown) => {
       orderId: id,
       description: "訂單取消退還點數",
     });
+  }
 
-    // 還原庫存
-    const shouldRestoreStock =
-      prevOrder.payment_method !== "ecpay" || prevOrder.payment_status === "paid";
-
-    if (shouldRestoreStock && Array.isArray(prevOrder.items)) {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const orderItems = prevOrder.items as any[];
-      await Promise.all(
-        orderItems.map((item) => {
-          // 組合依下單當時的成分快照回補（成分被改過的話，照現況回補會補錯商品）
-          if (isBundleOrderItem(item)) {
-            return restoreBundleStock(item.bundleItems, item.quantity, supabase);
-          }
-          return supabase.rpc("increment_stock", {
-            p_id: item.productId,
-            qty:  item.quantity,
-            spec: item.spec ?? "150g",
-          });
-        })
-      );
-    }
+  // 訂單狀態剛變成「已取消」→ 還原庫存。不分會員或訪客：訪客的貨到付款單一樣是下單就扣了庫存。
+  // 判準與客人自助取消共用：只有真的扣過庫存的訂單（貨到付款，或已付款的線上單）才回補。
+  //
+  // 以前這裡寫 payment_method !== "ecpay"，但付款方式的 enum 根本沒有 "ecpay"（綠界記為 online），
+  // 條件恆為真——取消一筆從沒付款、從沒扣過庫存的線上單也照樣回補，庫存因此虛增；
+  // 而且整段包在會員判斷裡，訪客的貨到付款單取消時反而沒回補（openspec: paid-after-cancel-guard）。
+  if (
+    body.orderStatus === "cancelled" &&
+    prevOrder &&
+    prevOrder.order_status !== "cancelled" &&
+    shouldRestoreStockOnCancel(prevOrder.payment_method, prevOrder.payment_status) &&
+    Array.isArray(prevOrder.items)
+  ) {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const orderItems = prevOrder.items as any[];
+    await Promise.all(
+      orderItems.map((item) => {
+        // 組合依下單當時的成分快照回補（成分被改過的話，照現況回補會補錯商品）
+        if (isBundleOrderItem(item)) {
+          return restoreBundleStock(item.bundleItems, item.quantity, supabase);
+        }
+        return supabase.rpc("increment_stock", {
+          p_id: item.productId,
+          qty:  item.quantity,
+          spec: item.spec ?? "150g",
+        });
+      })
+    );
   }
 
   // Send shipping email if requested

@@ -5,10 +5,11 @@ import { Mountain, Flame, Sprout, Clock, Users } from "lucide-react";
 import HeroBackground from "./HeroBackground";
 import FeaturedSection from "./FeaturedSection";
 import BrandStats from "./BrandStats";
+import HomeTeaGuide from "./HomeTeaGuide";
 import TrustRow from "@/components/TrustRow";
 import { getFeaturedProducts } from "@/lib/products";
 import { getExperienceTypes, getExperienceContents } from "@/lib/experiences";
-import { getArticlesForExperience } from "@/lib/articles";
+import { getArticles, getArticlesForExperience } from "@/lib/articles";
 import { articlePath } from "@/lib/article-paths";
 import { currentWindow, taipeiToday } from "@/lib/experience-ordering";
 import SeasonBadge from "@/components/SeasonBadge";
@@ -31,17 +32,24 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function HomePage() {
-  const [featuredProducts, experiences, contents, t, locale] = await Promise.all([
+  const [featuredProducts, experiences, contents, teaArticles, t, tg, locale] = await Promise.all([
     getFeaturedProducts(),
     getExperienceTypes(),
     getExperienceContents(),
+    getArticles("tea"),
     getTranslations("home"),
+    getTranslations("teaGuide"),
     getLocale(),
   ]);
   const tc = await getTranslations("common");
   const isEn = locale === "en";
   const lp = (path: string) => isEn ? `/en${path}` : path;
   const contentMap = Object.fromEntries(contents.map(c => [c.slug, c]));
+  // 與 /tea-guide 列表（ArticleList）同一套日期格式
+  const fmtDate = (iso: string) =>
+    new Intl.DateTimeFormat(isEn ? "en-US" : "zh-TW", {
+      year: "numeric", month: isEn ? "long" : "numeric", day: "numeric",
+    }).format(new Date(iso));
 
   // ── 季節限定條帶 ─────────────────────────────────────────────────────
   // 首頁是全站權重最高的一頁，而季節限定體驗每年只有幾十天可賣——把它擺在
@@ -508,6 +516,19 @@ export default async function HomePage() {
           </div>
         </section>
       )}
+
+      {/* 茶知識：手機的導覽收在 ☰ 裡，首頁要有不用開選單就看得到的入口（見 HomeTeaGuide） */}
+      <HomeTeaGuide
+        articles={teaArticles}
+        isEn={isEn}
+        labels={{
+          sectionLabel: t("teaGuide.sectionLabel"),
+          title:        t("teaGuide.title"),
+          tagline:      tg("pageTagline"),
+          viewAll:      tc("buttons.viewAll"),
+        }}
+        dateLabel={(kind, iso) => tg(kind, { date: fmtDate(iso) })}
+      />
 
       {/* Brand Story */}
       {/* 慢段：品牌故事是情緒高點，也是唯一的深色錨點 */}
