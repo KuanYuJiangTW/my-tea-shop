@@ -869,8 +869,8 @@ the API may result in the temporary or permanent suspension」。次要因素是
 - 導覽列的旅遊區入口：**第一篇旅遊文章上線時**再加（現在加會導到空頁）
 - **嘉義旅遊攻略**（業主 12-19 目標與原因見 `docs/content-strategy.md` §5.3）：國內外客人常問「來嘉義吃什麼、玩什麼」。~~中英文關鍵字與競品研究、補美食與市區／海線題目~~ 12-19 已完成（21 題、A 四題，checker PASS），已由 PR #46 合併進 main（`docs/content-strategy.md` §5.3.1–5.3.3、§9 Q10–Q19、§10）。下一步：業主回答 **Q10–Q13**（A 四題的前提）→ 寫第一篇「梅山一日遊」；還沒做：旅遊文章結構化資料；**第一篇上線就把連結放進預約確認信／體驗頁／茶居 QR code**（不用等 SEO）
 - 萬鷺朝鳳改成 rich text 格式：另案，要寫入 Sanity（寫入即上線），先空跑比對；不急，舊格式照常顯示
-- **內容策略的業主待答 Q1–Q9**（`docs/content-strategy.md` §9）：**Q1 沖泡參數最先問**——卡住所有沖泡文、茶款比較與產品頁補內容。答案原話寫進 `owner-source-quotes.md`，策略檔只改狀態
-- **copy-guardian 的文案後續待業主決定**：en 首頁 meta "every cup is one we made ourselves"、價值卡「不假他人之手」與合作茶農句打架、`opengraph-image.tsx:130`「自產自銷高山茶」、品牌故事「每一道工序都由我們一家三口親手把關」、`alishan-tea/page.tsx:55,103`、`experiences.ts:67`「烏龍等」；**en.json:107 "Three generations" 中文是「一家三口」，要問業主幾代人在做茶**
+- **內容策略的業主待答**（`docs/content-strategy.md` §9）：Q1 沖泡（12-19）、Q3 蜜香（12-19）、Q2 採收季／Q4 保存／Q5 SGS 舊報告／Q6 兩代人（12-20，§3C–3F）已答；**還沒問：Q7–Q9、Q10–Q19（旅遊）**，以及 Q2／Q4／Q5／Q6 的補問（見各節「還沒問到」）。答案原話寫進 `owner-source-quotes.md`，策略檔只改狀態
+- **copy-guardian 的文案後續待業主決定**：en 首頁 meta "every cup is one we made ourselves"、價值卡「不假他人之手」與合作茶農句打架、`opengraph-image.tsx:130`「自產自銷高山茶」、品牌故事「每一道工序都由我們一家三口親手把關」、`alishan-tea/page.tsx:55,103`、`experiences.ts:67`「烏龍等」（"Three generations" 已於 12-20 依業主回覆改成兩代，§3C）
 - 紅烏龍、四季春**沒有商品照片**→ 詳細頁與列表都不輸出 Product 結構化資料、拿不到商品富摘要。業主補照片（後台上傳）後自動恢復
 - 產品詳細頁內容很薄（中文介紹 46–50 字）。要補沖泡建議、採收季、適合誰——**都需要業主提供事實**，問到後另案接 Sanity product
 - **鳥季後拉茶本業**（順序與題目照 `docs/content-strategy.md`）：~~來源文案~~、~~產品詳細頁~~ 已上線（PR #40）→ 補紅烏龍／四季春產品照 → 年節送禮頁（春節 2/6，最晚 1 月上旬上線）→ ~~文章系統升級~~（2026-12-18 完成，待 PR 合併）→ 第一批 A 級茶文章 → 體驗頁標題加「體驗＋嘉義梅山」、`/experiences` 補 ItemList → 旅遊區與英文專屬文章
