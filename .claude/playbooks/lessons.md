@@ -191,6 +191,55 @@
 - 規則：本機任何 HTTPS 呼叫出現 `InvalidHTTPResponse`、chunked 解析錯誤或 MCP「Connected · tools fetch failed」時，先跑 `node -e` 的 `tls.connect(443, host)` 印 `getPeerCertificate().issuer`；是 Avast 就請使用者在 Avast「設定 → 一般 → 例外 → 網站／網域」加該網域，再重測，之後才懷疑客戶端或伺服器。
 - 去處：暫存於此；與 diagnosis.md 環境事實表的 Avast 那列同主題，下次精簡時合併進去。
 
+## 2026-12-19 webhook filter 只涵蓋 experience 的問題 09-05 就查到了，三個月後還在——設定在 Sanity 後台，沒有 commit 能證明它修好了
+
+- 情境：沖泡攻略在 Studio 發布後，正式站文章頁、sitemap 6 分鐘以上都是 404（Sanity 公開 API 早就查得到）。跑 `npm run check:sanity-hook`：hook「Next.js Revalidate」filter 仍是 `_type == "experience"`、trigger 只有 update、一次投遞紀錄都沒有——跟 2026-09-05 那條教訓一模一樣。那次寫了教訓和檢查腳本，但後台設定從沒改，也沒人再跑腳本。
+- 代價：文章、FAQ 的發布與修改，前台一律要等 1 小時快取過期；新文件第一次發布、刪除完全不觸發。我在發布前用 curl 打過那個網址，把「查無此文」寫進了 1 小時的資料快取。
+- 規則：Sanity 發布後前台沒換，**第一步跑 `npm run check:sanity-hook`**；修的是 repo 外的設定（Sanity webhook、Vercel、Cloudflare）時，修完當場再跑一次檢查並把輸出記進 WORKLOG，沒有檢查輸出就不算修好。文章發布前不要先 curl 它的正式網址（會把 404 寫進快取）。
+- 去處：暫存於此。
+
+## 2026-12-19 sitemap 做成 ISR，標籤對、webhook 也回 200，Vercel 照樣回 HIT——「Next.js 照理會清」不等於正式站有清
+
+- 情境：11-07 發現 sitemap 停在部署當下，改成 `revalidate = 3600`，並在後台上下架與 Sanity webhook 加 `revalidatePath("/sitemap.xml")`，沒在正式站觸發過就當成修好。12-19 webhook 修好後實測：投遞回 200，建置產物裡 sitemap 的快取條目也確實掛著 `_N_T_/sitemap.xml` 與 `sanity` 兩個標籤，正式站卻仍是 `x-vercel-cache: HIT`、Age 持續增加；同一則通知清文章頁（動態渲染、走 fetch data cache）就有效。網路上有 Next 16.2.2＋Vercel 一模一樣的回報，沒人回覆、沒有官方說法。
+- 代價：新文章、下架的體驗要等最多一小時才進出 sitemap；11-07 那個「保底」一個多月來從沒驗證過，一路以為有效。
+- 規則：本站在正式站驗證過有效的只有「動態渲染＋data cache tag」這條路。要「發布後馬上更新」的路由不要做成 ISR，改用 `connection()` 動態渲染、資料靠 `SANITY_CACHE_TAG`。清快取類的修正，驗收是在正式站觸發一次、再看回應標頭（`x-vercel-cache`、`Age`、`last-modified`），不是看程式裡有沒有呼叫 revalidate。
+- 去處：暫存於此；修正為 PR #48（已合併，正式站 04:07 UTC 起每次 MISS、Age 0；`src/app/sitemap.ts` 檔頭寫了完整理由，`sitemap-dynamic.test.ts` 釘住、已反向驗證）。
+
+## 2026-12-19 抽屜打開後 focus() 靜靜失敗，happy-dom 測試卻全綠——visibility 跟著過渡，開的第一格還是 hidden
+
+- 情境：手機選單改成右側抽屜，用 `invisible`＋`transition-[transform,visibility]` 做滑入滑出，打開時在 effect 裡把焦點移到「關閉」。happy-dom 的測試過了，實機 375px 量到焦點還留在 ☰ 上：開的那一瞬間 visibility 從 hidden 過渡到 visible，第一格的計算值仍是 hidden，`focus()` 對看不見的元素不會報錯、只是不動。
+- 代價：鍵盤與螢幕閱讀器使用者打開選單後不知道焦點在哪；而且測試替它背書，不是實機量就不會發現。
+- 規則：用 visibility 藏起來的面板，visibility 只在「關」的方向跟著過渡（等滑出去才消失），「開」的方向要立刻 visible——開與關用不同的 transition-property。happy-dom／jsdom 都不算 CSS 過渡，牽涉動畫時序的行為（焦點、點擊穿透）一定要在真瀏覽器量；能做成單元測試的只有 class 層級的約束。
+- 去處：已修，`MobileMenuDrawer.tsx` 檔頭寫了理由，`mobile-menu-drawer.test.tsx` 用 class 釘住並反向驗證（`feat/mobile-menu-sizes`）。
+
+## 2026-12-19 node_modules 裡就有 jsdom 29，vitest 卻起不來——它的 lru-cache 11.3 有 top-level await，Node 24 的 require() 載不了
+
+- 情境：要寫手機選單的互動測試，看到 `node_modules/jsdom`（sanity 帶進來的 29.0.1）就加成 devDependency，結果 vitest worker 啟動失敗：`ERR_REQUIRE_ASYNC_MODULE`，源頭是 `@asamuzakjp/css-color` 底下 lru-cache 11.3.0 的 top-level await。jsdom 29 本身在這台 Node 24 上就 require 不起來，跟設定無關。中途先試 `npm i -D jsdom@^29.0.1` 還被解析成 29.1.1、lockfile 動了 153 行。
+- 代價：繞了一圈；差點把一個載不起來的套件寫進 package.json。
+- 規則：本專案要 DOM 測試環境用 happy-dom（已是 devDependency），檔頭寫 `// @vitest-environment happy-dom`，預設環境維持 node。加任何套件前先 `node -e "import('套件')"` 確認載得起來，並看 `git diff --stat package-lock.json`——行數不合預期就先退回再查。
+- 去處：暫存於此；happy-dom 加在 `feat/mobile-menu-sizes`（同時把共用的 ws 從 8.19.0 升到 8.23.4，happy-dom 要求 ^8.21）。
+
+## 2026-12-19 本機 /verify 全綠、CI 第一步 npm ci 就掛——本機 npm 11 改過的 lockfile，CI 的 npm 10 不認
+
+- 情境：加 happy-dom 時本機 npm 11.9 順手把 `node_modules/next-intl/node_modules/@swc/helpers`（optional peer）從 lockfile 刪掉。本機 `npm ci`、`/verify` 全過；PR #50 的 CI 用 Node 22 內建的 npm 10.9，`npm ci` 直接 EUSAGE：「Missing: @swc/helpers@0.5.24 from lock file」。
+- 代價：PR 卡一輪 CI；若沒先看 CI 就合併，main 的 CI 會一路紅。
+- 規則：只要 `package-lock.json` 有變，commit 前加跑 `npx -y npm@10 ci --dry-run --ignore-scripts`（版本跟 `.github/workflows/verify.yml` 的 node-version 走：Node 22 → npm 10）。過不了就把 npm 11 刪掉的條目照 main 原樣補回，不要整份重產 lockfile。另外 `/verify` 的 build 若出現「Error while requesting resource」＋ `@vercel/turbopack-next/internal/font/google/font`，是 Google Fonts 下載暫時失敗，重跑即可，不是程式問題。Vercel 也會：12-19 PR #52（只動 openspec 的 md）preview 建置失敗，log 為「Can't resolve '@vercel/turbopack-next/internal/font/google/font'」＋「next/font/google queries have exactly one entry」（`layout.tsx` 的 Noto_Serif_TC），同一份程式碼 10 分鐘前在 main 正式部署成功——看到這組訊息先比對 diff 有沒有動程式，沒有就重新部署，不要去改字型設定。
+- 去處：暫存於此；修正為 `feat/mobile-menu-sizes` 的 1fb8841（npm 10 dry-run 修前 EUSAGE、修後通過）。若再發生一次，考慮把這條檢查寫進 `/verify`。
+
+## 2026-12-19 後台取消的回補庫存條件寫 `payment_method !== "ecpay"`——enum 根本沒有 "ecpay"，條件恆為真
+
+- 情境：查 PayPal 缺口時順著取消流程讀到後台 `PATCH /api/admin/orders/[id]`。它判斷要不要回補庫存用 `payment_method !== "ecpay" || paid`，但 `payment_method_type` 只有 online／cod／paypal（綠界記為 online），所以永遠回補：取消一筆從沒付款、從沒扣過庫存的線上單，庫存照樣加回去。客人自助取消那支寫對了（`cod || paid`），兩支各寫各的。同一段還整個包在 `user_id` 判斷裡，訪客的貨到付款單取消時反而沒回補。
+- 代價：上線以來後台取消未付款線上單都會虛增庫存，無法事後精算（兩條取消路徑寫進 point_transactions 的描述相同、也沒有稽核紀錄）；會員未付款線上單取消的上限約百來件，訪客 COD 那 9 筆是 3 月的測試單。只能請業主實地盤點。
+- 規則：拿字串跟 enum 比較之前，先查 DB 的 enum 實際值（`select unnest(enum_range(null::payment_method_type))`），不要憑金流商名稱猜。同一個判準在兩支以上路由出現時，抽成共用函式（本次是 `src/lib/order-payment-state.ts` 的 `shouldRestoreStockOnCancel`）。條件放在哪個 `if` 裡也要看——回補庫存跟「是不是會員」無關，卻被包在會員判斷內。
+- 去處：已修，`fix/paid-after-cancel` 的 50ea9f6（openspec: paid-after-cancel-guard），`paid-after-cancel.test.ts` 釘住並反向驗證。
+
+## 2026-12-19 四條收款路徑都只看 payment_status、不看 order_status——已取消的訂單照收錢、照扣庫存、照寄成功信
+
+- 情境：PayPal capture／webhook、綠界回傳、Stripe webhook 的冪等條件都是 `.eq("payment_status","pending")`，沒有一支看訂單是否已取消。客人在本站取消後回 PayPal 視窗按付款、或過幾天才去超商繳費（綠界 `ChoosePayment: "ALL"` 含 CVS／ATM），錢照收、庫存照扣、確認信照寄，點數折價券卻已經退回。預約更糟：綠界回傳只認 `pending_payment`，逾期自動取消（24 小時）後才繳的錢整筆漏掉，系統毫無紀錄。
+- 代價：目前資料庫查無實例，但只要發生就是「收了錢、客人以為訂購成功、訂單卻是已取消」，業主不會知道要退款。
+- 規則：狀態機的每個「付款完成」入口都要問三件事——還沒請款能不能不請（PayPal 可以）、已經收到擋不下時要記在哪、誰會被通知。修一條收款路徑時用 `payment_status: "paid"` 與 `status: "confirmed"` grep 出所有並行入口逐一確認（JUDG-10），不要假設它們共用 helper。測試要用會真的套用 `.eq()` 條件的假資料庫，「重送不重複通知」才驗得出來；mock 鏈只能驗「有沒有呼叫」。
+- 去處：已修，同上 50ea9f6；未付款訂單的自動回收（缺口 ④）業主決定 8 天，f4aa6dc／ab8c887。兩者 12-19 隨 PR #51 上線。
+
 ## 2026-12-19 桌面 App 開的 worktree 沒有 node_modules 也沒有 .env.local——tsc 照樣 exit 0 無輸出，build 卡在收集頁面資料
 - 情境：在 `.claude/worktrees/<名稱>` 裡跑 /verify。第一次 `npx tsc --noEmit` 沒有任何輸出、exit 0，但 worktree 根本沒有 `node_modules`（跑的不是專案裝的 TypeScript）；補上之後 `npm run build` 編譯與型別都過，卻在 Collecting page data 報 `supabaseUrl is required`（`.env.local` 不進 git）
 - 代價：差點把「沒輸出」當成型別檢查通過；build 白跑兩次（各約 3 分鐘），其中一次還混了 Google Fonts 單檔下載失敗的偶發錯誤，看起來像程式壞了
