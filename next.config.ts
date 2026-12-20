@@ -59,6 +59,14 @@ const nextConfig: NextConfig = {
         ],
       },
       {
+        // 自架字型（scripts/sync-google-fonts.mjs 產生）：檔名就是 Google 的內容雜湊，換版本檔名必變，
+        // 可以放心長快取——等同 next/font 放在 /_next/static/media 時的 immutable 快取。
+        source: "/fonts/:path*",
+        headers: [
+          { key: "Cache-Control", value: "public, max-age=31536000, immutable" },
+        ],
+      },
+      {
         // Sanity Studio 是管理工具，需要寬鬆 CSP（unsafe-eval、WSS、多個 *.sanity.io 子域名）
         source: "/studio/:path*",
         headers: [
